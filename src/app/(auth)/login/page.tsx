@@ -201,7 +201,7 @@ export default function LoginPage() {
       if (user?.role === "ADMIN" || user?.role === "SUPERADMIN") {
         router.push("/admin");
       } else {
-        router.push("/");
+        router.push("/user/dashboard");
       }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
@@ -231,7 +231,7 @@ export default function LoginPage() {
         dispatch(setUser(user));
       }
       toast.success("Account created successfully! Welcome to PetNest.");
-      router.push("/");
+      router.push("/user/dashboard");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       const errorMessage =

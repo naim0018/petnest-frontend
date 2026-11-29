@@ -19,6 +19,11 @@ export interface CommonSelectProps {
   placeholder?: string;
   label?: string;
   searchable?: boolean;
+  pagination?: {
+    page: number;
+    totalPages: number;
+    onPageChange: (page: number) => void;
+  };
   clearable?: boolean;
   disabled?: boolean;
   error?: boolean | string;
@@ -43,6 +48,7 @@ export function CommonSelect({
   placeholder = "Select an option...",
   label,
   searchable = false,
+  pagination,
   clearable = false,
   disabled = false,
   error,
@@ -215,6 +221,38 @@ export function CommonSelect({
               })
             )}
           </div>
+
+          {pagination && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between px-2.5 py-2 border-t border-border-peach bg-surface-soft/50 text-xs">
+              <button
+                type="button"
+                disabled={pagination.page <= 1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pagination.onPageChange(Math.max(1, pagination.page - 1));
+                }}
+                className="px-2 py-1 rounded border border-border-peach bg-card font-semibold text-ink hover:border-coral disabled:opacity-40 cursor-pointer"
+              >
+                Prev
+              </button>
+              <span className="font-semibold text-ink-muted">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pagination.onPageChange(
+                    Math.min(pagination.totalPages, pagination.page + 1)
+                  );
+                }}
+                className="px-2 py-1 rounded border border-border-peach bg-card font-semibold text-ink hover:border-coral disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
 

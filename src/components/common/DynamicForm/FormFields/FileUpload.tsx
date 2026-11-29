@@ -55,24 +55,25 @@ export const FileUpload = ({
       const files = Array.from(e.dataTransfer.files);
       if (files.length > 0) {
         if (multiple) {
-          onChange(files);
+          onChange(Array.isArray(value) ? [...value, ...files] : files);
         } else {
           onChange(files[0]);
         }
       }
     },
-    [multiple, onChange]
+    [multiple, onChange, value]
   );
 
   const onFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
     if (files.length > 0) {
       if (multiple) {
-        onChange(files);
+        onChange(Array.isArray(value) ? [...value, ...files] : files);
       } else {
         onChange(files[0]);
       }
     }
+    e.target.value = "";
   };
 
   const removeFile = (index: number) => {
@@ -86,13 +87,16 @@ export const FileUpload = ({
     }
   };
 
+  const showInlinePreview = !multiple && previews.length > 0 && previews[0] !== "file";
+
   return (
     <div className={cn("space-y-4", className)}>
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
         className={cn(
-          "relative border-2 border-dashed rounded-xl p-8 transition-all duration-200 group cursor-pointer",
+          "relative border-2 border-dashed rounded-xl transition-all duration-200 group cursor-pointer overflow-hidden",
+          showInlinePreview ? "p-2 h-[156px]" : "p-8",
           "hover:border-primary-brand/50 hover:bg-primary-brand/5",
           error ? "border-red-500 bg-red-500/10" : "border-border bg-light-background"
         )}
@@ -104,20 +108,42 @@ export const FileUpload = ({
           onChange={onFileSelect}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
         />
-        <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none">
-          <div className="p-3 bg-primary-background rounded-full shadow-sm group-hover:scale-110 transition-transform border border-border">
-            <Upload className="h-6 w-6 text-primary-text" />
+        {showInlinePreview ? (
+          <>
+            <img
+              src={previews[0]}
+              alt="Uploaded preview"
+              className="w-full h-full object-contain rounded-lg"
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                removeFile(0);
+              }}
+              className="absolute top-2 right-2 z-20 p-1.5 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm transition-opacity cursor-pointer"
+              title="Remove image"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none">
+            <div className="p-3 bg-primary-background rounded-full shadow-sm group-hover:scale-110 transition-transform border border-border">
+              <Upload className="h-6 w-6 text-primary-text" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-primary-text">Click or drag to upload</p>
+              <p className="text-xs text-secondary-text mt-1">
+                {accept ? `Supports: ${accept}` : "All file types supported"}
+              </p>
+            </div>
           </div>
-          <div className="text-center">
-            <p className="text-sm font-bold text-primary-text">Click or drag to upload</p>
-            <p className="text-xs text-secondary-text mt-1">
-              {accept ? `Supports: ${accept}` : "All file types supported"}
-            </p>
-          </div>
-        </div>
+        )}
       </div>
 
-      {previews.length > 0 && (
+      {previews.length > 0 && !showInlinePreview && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {previews.map((preview, idx) => (
             <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">

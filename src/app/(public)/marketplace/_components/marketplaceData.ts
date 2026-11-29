@@ -20,6 +20,8 @@ export interface MarketplaceBreed {
 export interface MarketplaceListing {
   id: string;
   title: string;
+  description?: string;
+  inStock?: boolean;
   petType: string;
   breed?: string;
   category: string;

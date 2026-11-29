@@ -60,6 +60,10 @@ export interface GuideViewData {
   readTime: string;
   publishedAt: string;
   viewCount?: number;
+  likeCount?: number;
+  bookmarkCount?: number;
+  isLiked?: boolean;
+  isBookmarked?: boolean;
   keyTakeaways: string[];
   faqs: FAQItem[];
   translations?: GuideTranslationsMap | null;

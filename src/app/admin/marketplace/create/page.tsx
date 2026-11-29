@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import PrimaryButton from "@/components/common/PrimaryButton";
@@ -28,6 +28,15 @@ import {
   Trash2,
   Loader2,
   Link2,
+  Heart,
+  Star,
+  ShoppingCart,
+  Minus,
+  Plus,
+  Leaf,
+  Wheat,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -65,6 +74,62 @@ const DOMAIN_TABS: { id: DomainTab; label: string; icon: React.ReactNode; subtit
   { id: "MEDICINE", label: "Medicine & Health", icon: <Pill className="size-4" />, subtitle: "Veterinary healthcare & vitamins" },
 ];
 
+const DRAFT_STORAGE_KEY = "petnest_marketplace_create_draft";
+
+function fileToDataUrl(file: File): Promise<{ name: string; type: string; dataUrl: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = String(reader.result || "");
+      if (!file.type.startsWith("image/")) {
+        resolve({ name: file.name, type: file.type, dataUrl: rawUrl });
+        return;
+      }
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 800;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve({ name: file.name, type: file.type, dataUrl: rawUrl });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.72);
+        resolve({ name: file.name, type: "image/jpeg", dataUrl: compressed });
+      };
+      img.onerror = () => resolve({ name: file.name, type: file.type, dataUrl: rawUrl });
+      img.src = rawUrl;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function dataUrlToFile(dataUrl: string, filename: string, mimeType?: string): File {
+  const arr = dataUrl.split(",");
+  const mime = mimeType || arr[0]?.match(/:(.*?);/)?.[1] || "image/png";
+  const bstr = atob(arr[1] || "");
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new File([u8arr], filename, { type: mime });
+}
+
 export default function CreateListingPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DomainTab>("LIVE_PET");
@@ -100,11 +165,165 @@ export default function CreateListingPage() {
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [previewQty, setPreviewQty] = useState(1);
+  const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
+
+  const previewImages = useMemo(() => {
+    const urls: string[] = [];
+    if (thumbnailFile) urls.push(URL.createObjectURL(thumbnailFile));
+    if (bannerFile) urls.push(URL.createObjectURL(bannerFile));
+    for (const f of galleryFiles) {
+      urls.push(URL.createObjectURL(f));
+    }
+    return urls.length > 0 ? urls : ["/CareGuideCard/budgie-faq-mascot.png"];
+  }, [thumbnailFile, bannerFile, galleryFiles]);
 
   // Video State (Cloudflare R2 Direct Upload + YouTube/Vimeo Links)
   const [videoUrls, setVideoUrls] = useState<string[]>([]);
   const [videoInputUrl, setVideoInputUrl] = useState("");
   const [isVideoUploading, setIsVideoUploading] = useState(false);
+
+  const hasUploadedVideo = useMemo(
+    () =>
+      videoUrls.some(
+        (u) =>
+          u.includes("cloudflarestorage.com") ||
+          u.includes("r2.dev") ||
+          /\.(mp4|webm|mov)(\?|$)/i.test(u)
+      ),
+    [videoUrls]
+  );
+
+  const externalVideoLinkCount = useMemo(
+    () =>
+      videoUrls.filter(
+        (u) =>
+          !(
+            u.includes("cloudflarestorage.com") ||
+            u.includes("r2.dev") ||
+            /\.(mp4|webm|mov)(\?|$)/i.test(u)
+          )
+      ).length,
+    [videoUrls]
+  );
+
+  const galleryPreviewUrls = useMemo(
+    () => galleryFiles.map((f) => URL.createObjectURL(f)),
+    [galleryFiles]
+  );
+
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // Restore saved draft & uploaded images from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.activeTab) setActiveTab(parsed.activeTab);
+        if (typeof parsed.title === "string") setTitle(parsed.title);
+        if (typeof parsed.price === "string") setPrice(parsed.price);
+        if (typeof parsed.salePrice === "string") setSalePrice(parsed.salePrice);
+        if (typeof parsed.buyingPrice === "string") setBuyingPrice(parsed.buyingPrice);
+        if (typeof parsed.inventory === "string") setInventory(parsed.inventory);
+        if (typeof parsed.description === "string") setDescription(parsed.description);
+        if (typeof parsed.isFeatured === "boolean") setIsFeatured(parsed.isFeatured);
+        if (Array.isArray(parsed.videoUrls)) setVideoUrls(parsed.videoUrls);
+        if (parsed.thumbnail?.dataUrl) {
+          setThumbnailFile(
+            dataUrlToFile(parsed.thumbnail.dataUrl, parsed.thumbnail.name || "thumbnail.png", parsed.thumbnail.type)
+          );
+        }
+        if (parsed.banner?.dataUrl) {
+          setBannerFile(
+            dataUrlToFile(parsed.banner.dataUrl, parsed.banner.name || "banner.png", parsed.banner.type)
+          );
+        }
+        if (Array.isArray(parsed.gallery)) {
+          setGalleryFiles(
+            parsed.gallery
+              .filter((g: any) => g?.dataUrl)
+              .map((g: any, idx: number) =>
+                dataUrlToFile(g.dataUrl, g.name || `gallery-${idx}.png`, g.type)
+              )
+          );
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    } finally {
+      setIsHydrated(true);
+    }
+  }, []);
+
+  // Auto-save form fields & uploaded media to localStorage until publish
+  useEffect(() => {
+    if (!isHydrated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const thumbnail = thumbnailFile ? await fileToDataUrl(thumbnailFile) : null;
+        const banner = bannerFile ? await fileToDataUrl(bannerFile) : null;
+        const gallery = galleryFiles.length
+          ? await Promise.all(galleryFiles.map(fileToDataUrl))
+          : [];
+        if (cancelled) return;
+        localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            activeTab,
+            title,
+            price,
+            salePrice,
+            buyingPrice,
+            inventory,
+            description,
+            isFeatured,
+            videoUrls,
+            thumbnail,
+            banner,
+            gallery,
+          })
+        );
+      } catch {
+        // Ignore QuotaExceededError on oversized media
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeTab,
+    title,
+    price,
+    salePrice,
+    buyingPrice,
+    inventory,
+    description,
+    isFeatured,
+    videoUrls,
+    thumbnailFile,
+    bannerFile,
+    galleryFiles,
+    isHydrated,
+  ]);
+
+  const handleClearDraft = () => {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    setTitle("");
+    setPrice("");
+    setSalePrice("");
+    setBuyingPrice("");
+    setInventory("1");
+    setDescription("");
+    setIsFeatured(false);
+    setThumbnailFile(null);
+    setBannerFile(null);
+    setGalleryFiles([]);
+    setVideoUrls([]);
+    setVideoInputUrl("");
+    toast.success("Cleared saved draft & uploaded media");
+  };
 
   // Live Pet state
   const [petSpeciesId, setPetSpeciesId] = useState("");
@@ -392,6 +611,7 @@ export default function CreateListingPage() {
         }).unwrap();
       }
 
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
       setIsSuccess(true);
       toast.success(
         status === "ACTIVE"
@@ -422,8 +642,8 @@ export default function CreateListingPage() {
         </div>
       )}
 
-      {/* TOP DOMAIN SELECTOR PILLS */}
-      <div className="rounded-xl border border-border-peach bg-card p-3 shadow-xs">
+      {/* TOP DOMAIN SELECTOR PILLS & ACTION BUTTONS */}
+      <div className="rounded-xl border border-border-peach bg-card p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {DOMAIN_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -444,6 +664,39 @@ export default function CreateListingPage() {
             );
           })}
         </div>
+
+        <div className="flex items-center gap-3">
+          <PrimaryButton
+            type="button"
+            variant="outline"
+            size="md"
+            leftIcon={<Trash2 className="size-4" />}
+            onClick={handleClearDraft}
+            disabled={isSubmitting}
+          >
+            Clear
+          </PrimaryButton>
+          <PrimaryButton
+            type="button"
+            variant="outline"
+            size="md"
+            leftIcon={<Save className="size-4" />}
+            onClick={() => handleSaveListing("DRAFT")}
+            disabled={isSubmitting}
+          >
+            Save Draft
+          </PrimaryButton>
+          <PrimaryButton
+            type="button"
+            variant="primary"
+            size="md"
+            leftIcon={<ShoppingBag className="size-4" />}
+            onClick={() => handleSaveListing("ACTIVE")}
+            isLoading={isSubmitting}
+          >
+            Publish Listing
+          </PrimaryButton>
+        </div>
       </div>
 
       <AnimatedContainer delay={0.1}>
@@ -454,12 +707,301 @@ export default function CreateListingPage() {
           }}
           className="space-y-6 w-full"
         >
+
           {/* Main 2-Column Responsive Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
-            {/* Left Column: Core & Specialized Listing Fields */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full items-start">
+            {/* Left Column: Media + Core & Specialized Listing Fields */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Card 1: Primary Details */}
+                                    {/* Card 2: 3-Tier Image Uploaders & Videos */}
               <div className="rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-5">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                  <ShoppingBag className="size-4 text-coral" /> Product Imagery
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                {/* 1. Card Thumbnail (1:1 / 4:3) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                      Card Thumbnail <span className="text-coral">*</span>
+                    </label>
+                    <span className="text-[10px] text-ink-muted">1:1 or 4:3 Card view</span>
+                  </div>
+                  <p className="text-[11px] text-ink-muted">Main photo shown on catalog cards, grid views, and search results.</p>
+                  <FileUpload
+                    value={thumbnailFile}
+                    onChange={(val) => {
+                      if (!val) setThumbnailFile(null);
+                      else if (Array.isArray(val)) setThumbnailFile(val[0]);
+                      else setThumbnailFile(val);
+                    }}
+                    accept="image/*"
+                  />
+                </div>
+
+                {/* 2. Banner Cover (16:9 Hero) */}
+                <div className="space-y-1.5 pt-2 border-t border-border-peach/60">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                      Banner Cover <span className="text-ink-muted font-normal text-[11px]">(Optional)</span>
+                    </label>
+                    <span className="text-[10px] text-ink-muted">16:9 Wide Banner</span>
+                  </div>
+                  <p className="text-[11px] text-ink-muted">Wide hero banner for listing page header. Falls back to Card Thumbnail if omitted.</p>
+                  <FileUpload
+                    value={bannerFile}
+                    onChange={(val) => {
+                      if (!val) setBannerFile(null);
+                      else if (Array.isArray(val)) setBannerFile(val[0]);
+                      else setBannerFile(val);
+                    }}
+                    accept="image/*"
+                  />
+                </div>
+
+                </div>
+
+                {/* 3 & 4. Product Gallery & Product Videos (2 Columns) */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start pt-4 border-t border-border-peach/60">
+                {/* 3. Product Gallery (Max 3 images = 5 total with Thumbnail & Banner) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                      Product Gallery <span className="text-ink-muted font-normal text-[11px]">(Max 3 • 5 Total)</span>
+                    </label>
+                    <span className="text-[10px] text-ink-muted">{galleryFiles.length}/3 added</span>
+                  </div>
+                  <p className="text-[11px] text-ink-muted">Additional photos for lightbox slider, packaging details, and angles.</p>
+                  <div className="grid grid-cols-3 gap-2.5 p-2.5 rounded-xl border-2 border-dashed border-border-peach bg-surface-muted/40 min-h-[156px]">
+                    {[0, 1, 2].map((slotIdx) => {
+                      const previewUrl = galleryPreviewUrls[slotIdx];
+                      if (previewUrl) {
+                        return (
+                          <div
+                            key={slotIdx}
+                            className="relative h-32 rounded-lg overflow-hidden border border-border-peach bg-card group"
+                          >
+                            <img
+                              src={previewUrl}
+                              alt={`Gallery ${slotIdx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryFiles((prev) =>
+                                  prev.filter((_, i) => i !== slotIdx)
+                                )
+                              }
+                              className="absolute top-1.5 right-1.5 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm cursor-pointer"
+                              title="Remove image"
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
+                        );
+                      }
+                      return (
+                        <label
+                          key={slotIdx}
+                          className="h-32 rounded-lg border border-dashed border-border-peach hover:border-coral bg-card/70 hover:bg-peach/10 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors text-ink-muted hover:text-coral"
+                        >
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="hidden"
+                            onChange={(e) => {
+                              const picked = e.target.files ? Array.from(e.target.files) : [];
+                              if (!picked.length) return;
+                              setGalleryFiles((prev) => {
+                                const remaining = Math.max(0, 3 - prev.length);
+                                if (picked.length > remaining) {
+                                  toast.info("Maximum 3 gallery images (5 total with Thumbnail & Banner)");
+                                }
+                                return [...prev, ...picked.slice(0, remaining)];
+                              });
+                              e.target.value = "";
+                            }}
+                          />
+                          <Plus className="size-5" />
+                          <span className="text-[10px] font-bold">Add Photo</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+                {/* 4. Dual Video Manager (Cloudflare Direct + YouTube/Vimeo Links) */}
+                <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <Video className="size-4 text-coral" /> Product Videos
+                  </h3>
+                  <span className="text-[11px] font-semibold text-coral bg-coral-light px-2 py-0.5 rounded-full">
+                    {videoUrls.length} added
+                  </span>
+                </div>
+                <p className="text-[11px] text-ink-muted">
+                  Directly upload videos to Cloudflare R2 or embed YouTube/Vimeo links.
+                </p>
+
+                {/* Direct Video Upload to Cloudflare */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-ink">Direct Upload (Cloudflare R2)</label>
+                  <label className="flex flex-col items-center justify-center border-2 border-dashed border-border-peach hover:border-coral/60 rounded-xl p-4 cursor-pointer bg-surface-muted/50 hover:bg-peach/10 transition-colors">
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      className="hidden"
+                      disabled={isVideoUploading || hasUploadedVideo}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (hasUploadedVideo) {
+                          toast.error("Only 1 direct video upload allowed. Add additional videos via links.");
+                          e.target.value = "";
+                          return;
+                        }
+                        if (file.size > 20 * 1024 * 1024) {
+                          toast.error("Video file size cannot exceed 20 MB");
+                          e.target.value = "";
+                          return;
+                        }
+                        try {
+                          setIsVideoUploading(true);
+                          const formData = new FormData();
+                          formData.append("file", file);
+                          formData.append("folder", "marketplace");
+                          const res = await uploadVideo(formData).unwrap();
+                          if (res?.data?.url) {
+                            setVideoUrls((prev) => [...prev, res.data.url]);
+                            toast.success("Video uploaded to Cloudflare R2!");
+                          }
+                        } catch (err: any) {
+                          toast.error(err?.data?.message || "Failed to upload video to Cloudflare");
+                        } finally {
+                          setIsVideoUploading(false);
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                    <div className="flex flex-col items-center gap-1.5 text-center">
+                      {isVideoUploading ? (
+                        <>
+                          <Loader2 className="size-6 text-coral animate-spin" />
+                          <span className="text-xs font-semibold text-coral">Uploading video to Cloudflare R2...</span>
+                        </>
+                      ) : (
+                        <>
+                          <UploadCloud className="size-6 text-coral" />
+                          <span className="text-xs font-bold text-ink">
+                            {hasUploadedVideo ? "1 Direct Video Uploaded" : "Upload MP4, WebM or MOV"}
+                          </span>
+                          <span className="text-[10px] text-ink-muted">
+                            {hasUploadedVideo
+                              ? "Max 1 direct upload reached — use links below for more"
+                              : "Direct high-speed Cloudflare R2 stream (Max 20MB, 1 video)"}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </label>
+                </div>
+
+                {/* External Video Link (YouTube / Vimeo - Max 2 Links) */}
+                <div className="space-y-1.5 pt-2 border-t border-border-peach/60">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-ink">Or Paste Video Link (YouTube / Vimeo)</label>
+                    <span className="text-[10px] text-ink-muted">{externalVideoLinkCount}/2 links</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      placeholder={externalVideoLinkCount >= 2 ? "Max 2 video links reached" : "https://youtube.com/watch?v=..."}
+                      value={videoInputUrl}
+                      disabled={externalVideoLinkCount >= 2}
+                      onChange={(e) => setVideoInputUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (externalVideoLinkCount >= 2) {
+                            toast.error("Maximum 2 external video links allowed");
+                            return;
+                          }
+                          if (videoInputUrl.trim()) {
+                            setVideoUrls((prev) => [...prev, videoInputUrl.trim()]);
+                            setVideoInputUrl("");
+                            toast.success("Video link added");
+                          }
+                        }
+                      }}
+                      className="flex-1 text-xs px-3 py-2 rounded-lg border border-border-peach bg-surface-muted text-ink focus:outline-none focus:ring-1 focus:ring-coral disabled:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      disabled={externalVideoLinkCount >= 2}
+                      onClick={() => {
+                        if (externalVideoLinkCount >= 2) {
+                          toast.error("Maximum 2 external video links allowed");
+                          return;
+                        }
+                        if (!videoInputUrl.trim()) return;
+                        setVideoUrls((prev) => [...prev, videoInputUrl.trim()]);
+                        setVideoInputUrl("");
+                        toast.success("Video link added");
+                      }}
+                      className="px-3 py-2 rounded-lg bg-coral text-white text-xs font-bold hover:bg-coral/90 cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      Add Link
+                    </button>
+                  </div>
+                </div>
+
+                {/* Video Queue List */}
+                {videoUrls.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-border-peach/60">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                      Attached Videos ({videoUrls.length})
+                    </span>
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {videoUrls.map((url, idx) => {
+                        const isCloudflare = url.includes("cloudflarestorage.com") || url.endsWith(".mp4") || url.endsWith(".webm") || url.endsWith(".mov");
+                        const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-muted border border-border-peach text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Film className="size-4 text-coral shrink-0" />
+                              <div className="min-w-0">
+                                <span className="block truncate font-mono text-[11px] text-ink">
+                                  {url}
+                                </span>
+                                <span className="text-[9px] uppercase font-bold text-coral">
+                                  {isCloudflare ? "Cloudflare R2" : isYouTube ? "YouTube" : "External"}
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setVideoUrls((prev) => prev.filter((_, i) => i !== idx))}
+                              className="text-ink-muted hover:text-rose-500 p-1 cursor-pointer transition-colors"
+                              title="Remove video"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                </div>
+                </div>
+              </div>
+              {/* Card 1: Primary Details */}
+              <div className="lg:col-span-2 rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-5">
                 <div className="flex items-center justify-between border-b border-border-peach pb-3">
                   <h3 className="text-sm font-bold text-ink uppercase tracking-wider">
                     General Listing Info ({DOMAIN_TABS.find((t) => t.id === activeTab)?.label})
@@ -573,7 +1115,7 @@ export default function CreateListingPage() {
               </div>
 
               {/* Card 2: Domain-Specific Fields */}
-              <div className="rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-5">
+              <div className="lg:col-span-2 rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-5">
                 <div className="border-b border-border-peach pb-3">
                   <h3 className="text-sm font-bold text-ink uppercase tracking-wider">
                     {DOMAIN_TABS.find((t) => t.id === activeTab)?.label} Specifications
@@ -1040,242 +1582,176 @@ export default function CreateListingPage() {
               </div>
             </div>
 
-            {/* Right Column: Settings, 3-Tier Media & Video Sidebar */}
-            <div className="space-y-6">
-              {/* Card 1: Listing Visibility & Feature */}
-              <div className="rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-4">
-                <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                  <Sliders className="size-4 text-coral" /> Listing Settings
-                </h3>
+            {/* Right Column: Live Product Card Preview */}
+            <div className="space-y-6 lg:sticky lg:top-24">
+              {(() => {
+                const parsedP = Number(price) || 0;
+                const parsedS = Number(salePrice) || 0;
+                const hasDiscount = parsedP > 0 && parsedS > 0 && parsedS < parsedP;
+                const displayPrice = hasDiscount ? parsedS : parsedP || 300;
+                const originalPrice = hasDiscount ? parsedP : 380;
+                const discountPct = hasDiscount
+                  ? Math.round(((parsedP - parsedS) / parsedP) * 100)
+                  : parsedP === 0
+                  ? 21
+                  : 0;
+                const activeTabMeta = DOMAIN_TABS.find((t) => t.id === activeTab);
+                const inStock = Number(inventory) > 0;
 
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={isFeatured}
-                    onChange={(e) => setIsFeatured(e.target.checked)}
-                    className="h-4 w-4 rounded border-border-peach text-coral focus:ring-coral/20 cursor-pointer"
-                  />
-                  <div>
-                    <span className="text-xs font-bold text-ink block">
-                      Mark as Featured Listing
-                    </span>
-                    <span className="text-[11px] text-ink-muted">
-                      Display in homepage & marketplace carousels
-                    </span>
-                  </div>
-                </label>
-              </div>
-
-              {/* Card 2: 3-Tier Image Uploaders */}
-              <div className="rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-5">
-                <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                  <ShoppingBag className="size-4 text-coral" /> Product Imagery
-                </h3>
-
-                {/* 1. Card Thumbnail (1:1 / 4:3) */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
-                      Card Thumbnail <span className="text-coral">*</span>
-                    </label>
-                    <span className="text-[10px] text-ink-muted">1:1 or 4:3 Card view</span>
-                  </div>
-                  <p className="text-[11px] text-ink-muted">Main photo shown on catalog cards, grid views, and search results.</p>
-                  <FileUpload
-                    value={thumbnailFile}
-                    onChange={(val) => {
-                      if (!val) setThumbnailFile(null);
-                      else if (Array.isArray(val)) setThumbnailFile(val[0]);
-                      else setThumbnailFile(val);
-                    }}
-                    accept="image/*"
-                  />
-                </div>
-
-                {/* 2. Banner Cover (16:9 Hero) */}
-                <div className="space-y-1.5 pt-2 border-t border-border-peach/60">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
-                      Banner Cover <span className="text-ink-muted font-normal text-[11px]">(Optional)</span>
-                    </label>
-                    <span className="text-[10px] text-ink-muted">16:9 Wide Banner</span>
-                  </div>
-                  <p className="text-[11px] text-ink-muted">Wide hero banner for listing page header. Falls back to Card Thumbnail if omitted.</p>
-                  <FileUpload
-                    value={bannerFile}
-                    onChange={(val) => {
-                      if (!val) setBannerFile(null);
-                      else if (Array.isArray(val)) setBannerFile(val[0]);
-                      else setBannerFile(val);
-                    }}
-                    accept="image/*"
-                  />
-                </div>
-
-                {/* 3. Product Gallery */}
-                <div className="space-y-1.5 pt-2 border-t border-border-peach/60">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
-                      Product Gallery <span className="text-ink-muted font-normal text-[11px]">(Optional)</span>
-                    </label>
-                    <span className="text-[10px] text-ink-muted">Multiple Angles</span>
-                  </div>
-                  <p className="text-[11px] text-ink-muted">Additional photos for lightbox slider, packaging details, and angles.</p>
-                  <FileUpload
-                    value={galleryFiles}
-                    onChange={(val) => {
-                      if (!val) setGalleryFiles([]);
-                      else if (Array.isArray(val)) setGalleryFiles(val);
-                      else setGalleryFiles([val]);
-                    }}
-                    accept="image/*"
-                    multiple
-                  />
-                </div>
-              </div>
-
-              {/* Card 3: Dual Video Manager (Cloudflare Direct + YouTube/Vimeo Links) */}
-              <div className="rounded-lg border border-border-peach bg-card p-6 shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                    <Video className="size-4 text-coral" /> Product Videos
-                  </h3>
-                  <span className="text-[11px] font-semibold text-coral bg-coral-light px-2 py-0.5 rounded-full">
-                    {videoUrls.length} added
-                  </span>
-                </div>
-                <p className="text-[11px] text-ink-muted">
-                  Directly upload videos to Cloudflare R2 or embed YouTube/Vimeo links.
-                </p>
-
-                {/* Direct Video Upload to Cloudflare */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-ink">Direct Upload (Cloudflare R2)</label>
-                  <label className="flex flex-col items-center justify-center border-2 border-dashed border-border-peach hover:border-coral/60 rounded-xl p-4 cursor-pointer bg-surface-muted/50 hover:bg-peach/10 transition-colors">
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm,video/quicktime"
-                      className="hidden"
-                      disabled={isVideoUploading}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 50 * 1024 * 1024) {
-                          toast.error("Video file size cannot exceed 50 MB");
-                          return;
-                        }
-                        try {
-                          setIsVideoUploading(true);
-                          const formData = new FormData();
-                          formData.append("file", file);
-                          formData.append("folder", "marketplace");
-                          const res = await uploadVideo(formData).unwrap();
-                          if (res?.data?.url) {
-                            setVideoUrls((prev) => [...prev, res.data.url]);
-                            toast.success("Video uploaded to Cloudflare R2!");
-                          }
-                        } catch (err: any) {
-                          toast.error(err?.data?.message || "Failed to upload video to Cloudflare");
-                        } finally {
-                          setIsVideoUploading(false);
-                          e.target.value = "";
-                        }
-                      }}
-                    />
-                    <div className="flex flex-col items-center gap-1.5 text-center">
-                      {isVideoUploading ? (
+                return (
+                  <div className="rounded-2xl border border-border-peach bg-card overflow-hidden shadow-sm">
+                    {/* Preview Image Slider */}
+                    <div className="relative aspect-4/3 w-full bg-surface-muted overflow-hidden group">
+                      <img
+                        src={previewImages[previewSlideIdx % previewImages.length]}
+                        alt={title || "Listing Preview"}
+                        className="w-full h-full object-contain transition-all duration-300"
+                      />
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-xs font-bold shadow-xs">
+                        <ShoppingBag className="size-3.5" />
+                        <span>{isFeatured ? "Featured" : "Popular"}</span>
+                      </span>
+                      <span className="absolute top-3 right-3 size-8 rounded-full bg-black/25 backdrop-blur-xs text-white flex items-center justify-center">
+                        <Heart className="size-4" />
+                      </span>
+                      {previewImages.length > 1 && (
                         <>
-                          <Loader2 className="size-6 text-coral animate-spin" />
-                          <span className="text-xs font-semibold text-coral">Uploading video to Cloudflare R2...</span>
-                        </>
-                      ) : (
-                        <>
-                          <UploadCloud className="size-6 text-coral" />
-                          <span className="text-xs font-bold text-ink">Upload MP4, WebM or MOV</span>
-                          <span className="text-[10px] text-ink-muted">Direct high-speed Cloudflare R2 stream (Max 50MB)</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewSlideIdx((i) =>
+                                i === 0 ? previewImages.length - 1 : i - 1
+                              )
+                            }
+                            className="absolute left-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            title="Previous image"
+                          >
+                            <ChevronLeft className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewSlideIdx((i) => (i + 1) % previewImages.length)
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            title="Next image"
+                          >
+                            <ChevronRight className="size-4" />
+                          </button>
+                          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/35 backdrop-blur-xs">
+                            {previewImages.map((_, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setPreviewSlideIdx(idx)}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  previewSlideIdx % previewImages.length === idx
+                                    ? "w-4 bg-white"
+                                    : "w-1.5 bg-white/50"
+                                }`}
+                              />
+                            ))}
+                          </div>
                         </>
                       )}
                     </div>
-                  </label>
-                </div>
 
-                {/* External Video Link (YouTube / Vimeo) */}
-                <div className="space-y-1.5 pt-2 border-t border-border-peach/60">
-                  <label className="block text-xs font-bold text-ink">Or Paste Video Link (YouTube / Vimeo)</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      placeholder="https://youtube.com/watch?v=..."
-                      value={videoInputUrl}
-                      onChange={(e) => setVideoInputUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          if (videoInputUrl.trim()) {
-                            setVideoUrls((prev) => [...prev, videoInputUrl.trim()]);
-                            setVideoInputUrl("");
-                            toast.success("Video link added");
-                          }
-                        }
-                      }}
-                      className="flex-1 text-xs px-3 py-2 rounded-lg border border-border-peach bg-surface-muted text-ink focus:outline-none focus:ring-1 focus:ring-coral"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!videoInputUrl.trim()) return;
-                        setVideoUrls((prev) => [...prev, videoInputUrl.trim()]);
-                        setVideoInputUrl("");
-                        toast.success("Video link added");
-                      }}
-                      className="px-3 py-2 rounded-lg bg-coral text-white text-xs font-bold hover:bg-coral/90 cursor-pointer shrink-0"
-                    >
-                      Add Link
-                    </button>
-                  </div>
-                </div>
+                    {/* Preview Body */}
+                    <div className="p-5 space-y-3.5">
+                      <span className="inline-block px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-300 text-xs font-bold">
+                        {activeTabMeta?.label || "Pet Food"}
+                      </span>
 
-                {/* Video Queue List */}
-                {videoUrls.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-border-peach/60">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                      Attached Videos ({videoUrls.length})
-                    </span>
-                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                      {videoUrls.map((url, idx) => {
-                        const isCloudflare = url.includes("cloudflarestorage.com") || url.endsWith(".mp4") || url.endsWith(".webm") || url.endsWith(".mov");
-                        const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
-                        return (
-                          <div
-                            key={idx}
-                            className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-muted border border-border-peach text-xs"
+                      <div className="space-y-1">
+                        <h3 className="text-lg font-extrabold text-ink leading-snug line-clamp-2 font-quicksand">
+                          {title.trim() || "Premium Bird Food Mix"}
+                        </h3>
+                        <p className="text-xs text-ink-muted line-clamp-2">
+                          {description.trim() || "Nutritious blend for healthy pets."}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs font-bold">
+                        <span className="inline-flex items-center gap-1 text-ink">
+                          <Star className="size-4 fill-amber-400 text-amber-400" />
+                          <span>4.9</span>
+                          <span className="text-ink-muted font-medium">(3k reviews)</span>
+                        </span>
+                        <span className="text-ink-faint">|</span>
+                        <span className={`inline-flex items-center gap-1 ${inStock ? "text-emerald-600" : "text-rose-500"}`}>
+                          <CheckCircle2 className="size-4" />
+                          <span>{inStock ? "In Stock" : "Out of Stock"}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="text-2xl font-extrabold text-coral font-quicksand">
+                          ৳{displayPrice.toLocaleString()}
+                        </span>
+                        {(hasDiscount || parsedP === 0) && (
+                          <>
+                            <span className="text-sm text-ink-faint line-through font-semibold">
+                              ৳{originalPrice.toLocaleString()}
+                            </span>
+                            {discountPct > 0 && (
+                              <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-500 text-xs font-extrabold">
+                                {discountPct}% OFF
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {/* 3 Highlights */}
+                      <div className="grid grid-cols-3 divide-x divide-border-peach/60 rounded-xl bg-surface-muted/70 border border-border-peach/40 py-2.5 px-1 text-[11px] font-bold text-ink">
+                        <div className="flex items-center justify-center gap-1.5 px-1.5 text-center leading-tight">
+                          <Wheat className="size-4 text-amber-500 shrink-0" />
+                          <span>Rich Nutrition</span>
+                        </div>
+                        <div className="flex items-center justify-center gap-1.5 px-1.5 text-center leading-tight">
+                          <ShieldCheck className="size-4 text-emerald-500 shrink-0" />
+                          <span>Boosts Immunity</span>
+                        </div>
+                        <div className="flex items-center justify-center gap-1.5 px-1.5 text-center leading-tight">
+                          <Leaf className="size-4 text-emerald-600 shrink-0" />
+                          <span>100% Natural</span>
+                        </div>
+                      </div>
+
+                      {/* Stepper + Add to Cart */}
+                      <div className="flex items-center gap-2.5 pt-1">
+                        <div className="inline-flex items-center rounded-full bg-surface-muted border border-border-peach/60 h-10 px-1">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewQty((q) => Math.max(1, q - 1))}
+                            className="size-8 flex items-center justify-center text-ink hover:text-coral cursor-pointer"
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Film className="size-4 text-coral shrink-0" />
-                              <div className="min-w-0">
-                                <span className="block truncate font-mono text-[11px] text-ink">
-                                  {url}
-                                </span>
-                                <span className="text-[9px] uppercase font-bold text-coral">
-                                  {isCloudflare ? "Cloudflare R2" : isYouTube ? "YouTube" : "External"}
-                                </span>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setVideoUrls((prev) => prev.filter((_, i) => i !== idx))}
-                              className="text-ink-muted hover:text-rose-500 p-1 cursor-pointer transition-colors"
-                              title="Remove video"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
+                            <Minus className="size-3.5" />
+                          </button>
+                          <span className="w-7 text-center text-sm font-bold text-ink">
+                            {previewQty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewQty((q) => q + 1)}
+                            className="size-8 flex items-center justify-center text-ink hover:text-coral cursor-pointer"
+                          >
+                            <Plus className="size-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="flex-1 h-10 rounded-full bg-coral hover:bg-coral-dark text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                        >
+                          <ShoppingCart className="size-4" />
+                          <span>Add to Cart</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-                )}
-              </div>
+                );
+              })()}
 
               {/* Informational Guidance Card */}
               <div className="p-4 rounded-xl bg-surface-muted border border-border-peach text-ink space-y-2">
@@ -1299,39 +1775,6 @@ export default function CreateListingPage() {
             </div>
           </div>
 
-          {/* Bottom Action Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-lg border border-border-peach bg-card shadow-xs">
-            <button
-              type="button"
-              onClick={() => router.push("/admin/marketplace/listings")}
-              className="inline-flex items-center gap-2 text-xs font-bold text-ink-muted hover:text-coral transition-colors font-quicksand cursor-pointer"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Cancel & Return to Listings</span>
-            </button>
-
-            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-              <PrimaryButton
-                type="button"
-                variant="outline"
-                size="md"
-                leftIcon={<Save className="size-4" />}
-                onClick={() => handleSaveListing("DRAFT")}
-                disabled={isSubmitting}
-              >
-                Save Draft
-              </PrimaryButton>
-              <PrimaryButton
-                type="submit"
-                variant="primary"
-                size="md"
-                leftIcon={<ShoppingBag className="size-4" />}
-                isLoading={isSubmitting}
-              >
-                Publish Listing
-              </PrimaryButton>
-            </div>
-          </div>
         </form>
       </AnimatedContainer>
     </div>

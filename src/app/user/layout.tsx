@@ -16,6 +16,10 @@ export default function UserLayout({
   const user = useAppSelector((state) => state.auth.user);
   const [mounted, setMounted] = useState(false);
 
+  const isLoggedIn = Boolean(
+    user && (user.userId || user.email || (user as { id?: string }).id)
+  );
+
   useEffect(() => {
     setMounted(true);
     if (typeof window !== "undefined" && sessionStorage.getItem("just_logged_out")) {
@@ -23,20 +27,11 @@ export default function UserLayout({
       router.replace("/");
       return;
     }
-    const isLoggedIn = Boolean(
-      user && (user.userId || user.email)
-    );
     if (!isLoggedIn) {
       toast.error("Please log in to view your dashboard");
       router.replace("/login");
     }
-  }, [user, router]);
-
-  if (typeof window !== "undefined" && sessionStorage.getItem("just_logged_out")) {
-    sessionStorage.removeItem("just_logged_out");
-    router.replace("/");
-    return null;
-  }
+  }, [isLoggedIn, router]);
 
   if (!mounted) {
     return (
@@ -65,6 +60,10 @@ export default function UserLayout({
         </div>
       </DashboardShell>
     );
+  }
+
+  if (!isLoggedIn) {
+    return null;
   }
 
   return (

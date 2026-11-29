@@ -2,23 +2,43 @@
 
 import React from "react";
 import Image from "next/image";
-import { Star, MapPin, Heart, ShoppingBag, Eye, Store, Clock } from "lucide-react";
+import {
+  Star,
+  MapPin,
+  Heart,
+  ShoppingBag,
+  Zap,
+  Store,
+  Clock,
+  BadgeCheck,
+  Check,
+} from "lucide-react";
 import { MarketplaceProduct } from "./marketplaceData";
 import { cn } from "@/lib/utils";
 
 interface MarketplaceProductCardProps {
   product: MarketplaceProduct;
   onAddToCart?: (id: string) => void;
+  onBuyNow?: (id: string) => void;
   onWishlistToggle?: (id: string) => void;
 }
 
 export default function MarketplaceProductCard({
   product,
   onAddToCart,
+  onBuyNow,
   onWishlistToggle,
 }: MarketplaceProductCardProps) {
   const [isLiked, setIsLiked] = React.useState(false);
   const [isAdded, setIsAdded] = React.useState(false);
+
+  const discountPct =
+    product.originalPrice && product.originalPrice > product.price
+      ? Math.round(
+          ((product.originalPrice - product.price) / product.originalPrice) *
+            100
+        )
+      : 0;
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -48,19 +68,38 @@ export default function MarketplaceProductCard({
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
           />
 
-          {/* Badge (Best Seller, 20% OFF, etc) */}
-          {product.badge && (
-            <span
-              className={cn(
-                "absolute top-3 left-3 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs font-quicksand",
-                product.badge.includes("OFF")
-                  ? "bg-rose-500 text-white"
-                  : "bg-amber-400 text-amber-950"
-              )}
-            >
-              {product.badge}
-            </span>
-          )}
+          {/* Top Left Badges (Product Badge + Discount %) */}
+          <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+            {product.badge && (
+              <span
+                className={cn(
+                  "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs font-quicksand",
+                  product.badge.includes("OFF")
+                    ? "bg-rose-500 text-white"
+                    : "bg-amber-400 text-amber-950"
+                )}
+              >
+                {product.badge}
+              </span>
+            )}
+            {discountPct > 0 && (
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-xs font-quicksand">
+                -{discountPct}%
+              </span>
+            )}
+          </div>
+
+          {/* Bottom Left Stock Status */}
+          <span
+            className={cn(
+              "absolute bottom-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs font-quicksand backdrop-blur-xs",
+              product.inStock === false
+                ? "bg-rose-600/90 text-white"
+                : "bg-emerald-600/90 text-white"
+            )}
+          >
+            {product.inStock === false ? "Out of Stock" : "In Stock"}
+          </span>
 
           {/* Favorite button */}
           <button
@@ -135,50 +174,66 @@ export default function MarketplaceProductCard({
         </div>
       </div>
 
-      {/* Seller & Action Bottom Bar */}
-      <div className="p-3.5 pt-2 border-t border-border-peach/60 dark:border-slate-800/80 flex items-center justify-between gap-2 mt-1">
+      {/* Seller & Dual Action Bottom Bar */}
+      <div className="p-3.5 pt-2.5 border-t border-border-peach/60 dark:border-slate-800/80 space-y-2.5 mt-1">
         {/* Seller Info */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="relative w-7 h-7 rounded-full overflow-hidden shrink-0 border border-border-peach bg-surface-muted">
-            <Image
-              src={product.seller.avatar}
-              alt={product.seller.name}
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold text-ink truncate leading-tight font-quicksand">
-              {product.seller.name}
-            </p>
-            <div className="flex items-center gap-1 text-[10px] text-amber-500 font-bold font-quicksand">
-              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-              <span>{product.seller.rating}</span>
-              <span className="text-ink-faint font-normal">
-                ({product.seller.reviewCount})
-              </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="relative w-7 h-7 rounded-full overflow-hidden shrink-0 border border-border-peach bg-surface-muted">
+              <Image
+                src={product.seller.avatar}
+                alt={product.seller.name}
+                fill
+                className="object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-ink truncate leading-tight font-quicksand flex items-center gap-1">
+                <span className="truncate">{product.seller.name}</span>
+                {!product.isCommunityListing && (
+                  <BadgeCheck className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                )}
+              </p>
+              <div className="flex items-center gap-1 text-[10px] text-amber-500 font-bold font-quicksand">
+                <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                <span>{product.seller.rating}</span>
+                <span className="text-ink-faint font-normal">
+                  ({product.seller.reviewCount})
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Action Button: View Listing or Add to Cart */}
-        {product.isCommunityListing ? (
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-xl bg-coral hover:bg-coral-dark text-white text-xs font-bold font-quicksand transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0"
-          >
-            View Listing
-          </button>
-        ) : (
+        {/* Dual Action Buttons */}
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={handleAdd}
-            className="px-3 py-1.5 rounded-xl bg-coral hover:bg-coral-dark text-white text-xs font-bold font-quicksand transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5 shrink-0"
+            disabled={product.inStock === false}
+            className="h-9 px-2.5 rounded-lg border border-border-peach bg-surface-soft hover:border-coral hover:text-coral text-ink text-xs font-bold font-quicksand transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-40"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
+            {isAdded ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <ShoppingBag className="w-3.5 h-3.5" />
+            )}
             <span>{isAdded ? "Added" : "Add to Cart"}</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onBuyNow?.(product.id);
+            }}
+            disabled={product.inStock === false}
+            className="h-9 px-2.5 rounded-lg bg-coral hover:bg-coral-dark text-white text-xs font-bold font-quicksand transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center justify-center gap-1.5 disabled:opacity-40"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>{product.isCommunityListing ? "View" : "Buy Now"}</span>
+          </button>
+        </div>
       </div>
     </article>
   );

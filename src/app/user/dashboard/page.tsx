@@ -8,9 +8,7 @@ import {
   DashboardHeroBanner,
   QuickStatsCards,
   ActivityOverviewCard,
-  QuickActionsCard,
   RecentGuidesSection,
-  PromoBannerCard,
 } from "./_components";
 
 export default function UserDashboardPage() {
@@ -47,20 +45,14 @@ export default function UserDashboardPage() {
         <QuickStatsCards savedGuidesCount={12} favoritesCount={8} petsCount={3} />
       </div>
 
-      {/* ROW 2: Activity Overview (8 cols) + Quick Actions (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <ActivityOverviewCard />
-        <QuickActionsCard />
-      </div>
+      {/* ROW 2: Activity Overview */}
+      <ActivityOverviewCard />
 
-      {/* ROW 3: Recent Guides (8 cols) + Promo Banner (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <RecentGuidesSection
-          bookmarkedMap={bookmarkedMap}
-          onToggleBookmark={handleToggleBookmark}
-        />
-        <PromoBannerCard />
-      </div>
+      {/* ROW 3: Recent Guides */}
+      <RecentGuidesSection
+        bookmarkedMap={bookmarkedMap}
+        onToggleBookmark={handleToggleBookmark}
+      />
     </div>
   );
 }

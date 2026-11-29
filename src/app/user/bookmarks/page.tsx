@@ -78,18 +78,9 @@ export default function UserBookmarksPage() {
 
   return (
     <div className="w-full space-y-6 font-quicksand">
-      {/* Header & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-peach dark:border-slate-800">
-        <div>
-          <h1 className="text-2xl font-extrabold text-ink">
-            My Saved &amp; Liked Guides
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-            Quickly access the pet care guides you have bookmarked or liked.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center p-1 rounded-xl bg-surface-muted border border-border-peach/60 self-start">
+      {/* Tabs */}
+      <div className="flex items-center justify-end">
+        <div className="inline-flex items-center p-1 rounded-xl bg-surface-muted border border-border-peach/60">
           <button
             type="button"
             onClick={() => handleTabChange("bookmarks")}

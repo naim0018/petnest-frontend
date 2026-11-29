@@ -25,6 +25,11 @@ export interface FormSelectProps {
   leftIcon?: React.ReactNode;
   searchable?: boolean;
   paginated?: boolean;
+  pagination?: {
+    page: number;
+    totalPages: number;
+    onPageChange: (page: number) => void;
+  };
   pageSize?: number;
   required?: boolean;
   className?: string;

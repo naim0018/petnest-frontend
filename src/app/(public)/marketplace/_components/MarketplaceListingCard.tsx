@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Star,
   MapPin,
@@ -93,15 +94,27 @@ export default function MarketplaceListingCard({
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
           />
 
-          {/* Top Left Badge (For Sale / Rehoming / Like New / Free) */}
-          {item.badge && (
-            <Badge
-              variant={getBadgeVariant() as any}
-              className="absolute top-2.5 left-2.5 text-[10px] font-bold font-quicksand shadow-xs"
-            >
-              {item.badge}
-            </Badge>
-          )}
+          {/* Top Left Badge (For Sale / Rehoming / Like New / Free) + Discount % */}
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
+            {item.badge && (
+              <Badge
+                variant={getBadgeVariant() as any}
+                className="text-xs px-2.5 py-0.5 font-bold font-quicksand shadow-xs"
+              >
+                {item.badge}
+              </Badge>
+            )}
+            {item.originalPrice && item.price && item.originalPrice > item.price && (
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs font-quicksand">
+                -{Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%
+              </span>
+            )}
+          </div>
+
+          {/* Bottom Left Stock Status */}
+          <span className="absolute bottom-2.5 left-2.5 text-xs font-bold px-2.5 py-0.5 rounded-md shadow-xs font-quicksand backdrop-blur-xs bg-emerald-600/90 text-white">
+            In Stock
+          </span>
 
           {/* Top Right Wishlist Button */}
           <button
@@ -140,9 +153,18 @@ export default function MarketplaceListingCard({
           )}
 
           {/* TITLE */}
-          <h3 className="text-xs sm:text-sm font-bold text-ink line-clamp-2 hover:text-coral transition-colors font-quicksand leading-snug">
-            {item.title}
-          </h3>
+          <Link href={`/marketplace/${item.id}`} className="block">
+            <h3 className="text-sm sm:text-base font-bold text-ink line-clamp-2 hover:text-coral transition-colors font-quicksand leading-snug">
+              {item.title}
+            </h3>
+          </Link>
+
+          {/* DESCRIPTION */}
+          {item.description && (
+            <p className="text-xs text-ink-muted line-clamp-2 leading-relaxed">
+              {item.description}
+            </p>
+          )}
 
           {/* PRICE ROW */}
           <div className="flex items-baseline gap-2">

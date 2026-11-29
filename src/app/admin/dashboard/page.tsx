@@ -12,7 +12,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="w-full space-y-6">
       <AnimatedContainer delay={0.1}>
-        <div className="flex flex-col gap-6 p-6 sm:p-8 rounded-lg w-full bg-card border border-border-peach shadow-xs">
+        <div className="flex flex-col gap-6 w-full">
           {/* Top Date & Store Filter Pills */}
           <DashboardFilters />
 
