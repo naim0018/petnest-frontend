@@ -217,10 +217,6 @@ export default function UniversalSearchBar({
           >
             <X className="size-3.5" />
           </button>
-        ) : !isMobileModal ? (
-          <kbd className="hidden xl:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold text-ink-faint bg-card dark:bg-slate-800 border border-border-peach rounded-md select-none">
-            <span className="text-xs">⌘</span>K
-          </kbd>
         ) : null}
       </div>
 

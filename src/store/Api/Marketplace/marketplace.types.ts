@@ -400,3 +400,46 @@ export interface UpdateStatusPayload {
   id: string;
   status: ListingStatus;
 }
+
+export type StoreStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+
+export interface UserStore {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  description: string;
+  phone: string;
+  address: string;
+  logo?: string | null;
+  status: StoreStatus;
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateStorePayload {
+  name: string;
+  description: string;
+  phone: string;
+  address: string;
+  logo?: string;
+}
+
+export interface StoreOrder {
+  id: string;
+  orderNumber: string;
+  storeId: string;
+  buyerId?: string | null;
+  buyerName: string;
+  buyerPhone: string;
+  itemTitle: string;
+  itemType: string;
+  quantity: number;
+  totalAmount: number;
+  status: OrderStatus;
+  shippingAddress: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -66,7 +66,7 @@ const allNavLinks: NavLinkItem[] = [
   { label: "Guides", href: "/", icon: BookOpen, feature: "guides" },
   { label: "Feed", href: "/feed", icon: Rss, feature: "feed" },
   { label: "Community", href: "/community", icon: Users, feature: "community" },
-  { label: "Marketplace", href: "/marketplace", icon: ShoppingBag, feature: "marketplace" },
+  { label: "Shop", href: "/marketplace", icon: ShoppingBag, feature: "marketplace" },
   { label: "Adoption", href: "/adoption", icon: HeartHandshake, feature: "adoption" },
 ];
 
@@ -75,7 +75,7 @@ const allDrawerLinks: NavLinkItem[] = [
   { label: "Browse Topics", href: "/#topics", icon: Layers, feature: "guides" },
   { label: "Feed", href: "/feed", icon: Rss, feature: "feed" },
   { label: "Community", href: "/community", icon: Users, feature: "community" },
-  { label: "Marketplace", href: "/marketplace", icon: ShoppingBag, feature: "marketplace" },
+  { label: "Shop", href: "/marketplace", icon: ShoppingBag, feature: "marketplace" },
   { label: "Adoption", href: "/adoption", icon: HeartHandshake, feature: "adoption" },
   { label: "Shelter", href: "/shelter", icon: Building2, feature: "shelter" },
 ];
@@ -597,7 +597,7 @@ export default function PublicNavbar() {
               >
                 <ShoppingBag className="size-5 mb-0.5 shrink-0" />
                 <span className="text-[10px] sm:text-xs tracking-tight font-medium truncate w-full text-center px-0.5">
-                  Marketplace
+                  Shop
                 </span>
               </Link>
             )}

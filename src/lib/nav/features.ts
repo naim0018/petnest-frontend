@@ -7,7 +7,7 @@ export const NAV_FEATURE_FLAGS = {
   guides: true,       // Live & fully functional
   feed: false,        // In development
   community: false,   // In development
-  marketplace: false, // In development
+  marketplace: true,
   adoption: false,    // In development
   shelter: false,     // In development
 } as const;

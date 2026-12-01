@@ -30,6 +30,132 @@ const marketplaceApi = baseApi.injectEndpoints({
       providesTags: [{ type: 'Marketplace', id: 'OVERVIEW' }],
     }),
 
+    getMarketplaceStats: builder.query<
+      {
+        data: {
+          totalActiveListings: number;
+          inventoryCostValuation: number;
+          totalRetailValuation: number;
+          estimatedGrossProfit: number;
+          averageGrossMargin: number;
+          counts: {
+            total: number;
+            livePets: number;
+            food: number;
+            accessories: number;
+            books: number;
+            medicine: number;
+          };
+        };
+      },
+      void
+    >({
+      query: () => '/marketplace/admin/stats',
+      providesTags: [{ type: 'Marketplace', id: 'OVERVIEW' }],
+    }),
+
+    getAdminMarketplaceListings: builder.query<
+      {
+        data: {
+          items: Array<{
+            id: string;
+            title: string;
+            price: number;
+            salePrice?: number;
+            buyingPrice?: number;
+            stock: number;
+            status: string;
+            isFeatured?: boolean;
+            storeName?: string;
+            thumbnailImage?: string;
+            domain: string;
+            categoryLabel: string;
+            createdAt: string;
+          }>;
+          meta: {
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+            hasNextPage: boolean;
+            hasPrevPage: boolean;
+          };
+        };
+      },
+      { domain?: string; search?: string; page?: number; limit?: number } | void
+    >({
+      query: (params) => ({
+        url: '/marketplace/admin/listings',
+        params: params || {},
+      }),
+      providesTags: [{ type: 'Marketplace', id: 'LIST' }],
+    }),
+
+    getPublicMarketplaceListings: builder.query<
+      {
+        data: {
+          items: Array<{
+            id: string;
+            title: string;
+            description?: string;
+            price: number;
+            originalPrice?: number;
+            stock: number;
+            inStock: boolean;
+            isFeatured?: boolean;
+            storeName?: string;
+            thumbnailImage: string;
+            coverImage?: string;
+            galleryImages?: string[];
+            videoUrls?: string[];
+            domain: string;
+            category: string;
+            species?: { id: string; name: string; slug: string } | null;
+            breed?: { id: string; name: string; slug: string } | null;
+            location: string;
+            createdAt: string;
+          }>;
+          meta: {
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+            hasNextPage: boolean;
+            hasPrevPage: boolean;
+          };
+        };
+      },
+      {
+        domain?: string;
+        species?: string;
+        breed?: string;
+        location?: string;
+        minPrice?: number;
+        maxPrice?: number;
+        search?: string;
+        sortBy?: string;
+        page?: number;
+        limit?: number;
+      } | void
+    >({
+      query: (params) => ({
+        url: '/marketplace/listings',
+        params: params || {},
+      }),
+      providesTags: [{ type: 'Marketplace', id: 'PUBLIC_LIST' }],
+    }),
+
+    getPublicMarketplaceListingById: builder.query<
+      { data: any },
+      { id: string; domain?: string }
+    >({
+      query: ({ id, domain }) => ({
+        url: `/marketplace/listings/${id}`,
+        params: domain ? { domain } : {},
+      }),
+      providesTags: (_res, _err, { id }) => [{ type: 'Marketplace', id: `PUBLIC_${id}` }],
+    }),
+
     updateListingStatus: builder.mutation<{ success: boolean }, UpdateStatusPayload>({
       query: ({ type, id, status }) => ({
         url: `/marketplace/${type}/${id}/status`,
@@ -276,11 +402,45 @@ const marketplaceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [{ type: 'Marketplace', id: 'MEDICINE_LIST' }],
     }),
+
+    // ==================== USER STORES & ORDERS ====================
+
+    getMyStore: builder.query<{ success: boolean; data: any }, void>({
+      query: () => '/marketplace/stores/me',
+      providesTags: [{ type: 'Marketplace', id: 'MY_STORE' }],
+    }),
+
+    createStore: builder.mutation<{ success: boolean; data: any }, any>({
+      query: (body) => ({
+        url: '/marketplace/stores',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'Marketplace', id: 'MY_STORE' }],
+    }),
+
+    getMyStoreOrders: builder.query<{ success: boolean; data: any[] }, void>({
+      query: () => '/marketplace/stores/me/orders',
+      providesTags: [{ type: 'Marketplace', id: 'MY_STORE_ORDERS' }],
+    }),
+
+    updateStoreOrderStatus: builder.mutation<{ success: boolean; data: any }, { id: string; status: string }>({
+      query: ({ id, status }) => ({
+        url: `/marketplace/stores/me/orders/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: [{ type: 'Marketplace', id: 'MY_STORE_ORDERS' }],
+    }),
   }),
 });
 
 export const {
   useGetMarketplaceOverviewQuery,
+  useGetMarketplaceStatsQuery,
+  useGetAdminMarketplaceListingsQuery,
+  useGetPublicMarketplaceListingsQuery,
+  useGetPublicMarketplaceListingByIdQuery,
   useUpdateListingStatusMutation,
 
   // Live Pets
@@ -317,6 +477,12 @@ export const {
   useCreateMedicineMutation,
   useUpdateMedicineMutation,
   useDeleteMedicineMutation,
+
+  // User Stores & Orders
+  useGetMyStoreQuery,
+  useCreateStoreMutation,
+  useGetMyStoreOrdersQuery,
+  useUpdateStoreOrderStatusMutation,
 } = marketplaceApi;
 
 export default marketplaceApi;

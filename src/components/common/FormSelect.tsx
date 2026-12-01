@@ -51,6 +51,7 @@ export default function FormSelect({
   leftIcon,
   searchable = false,
   paginated = false,
+  pagination,
   pageSize = 8,
   required = false,
   className,
@@ -375,6 +376,42 @@ export default function FormSelect({
                   <ChevronRight className="size-3.5" />
                 </button>
               </div>
+            </div>
+          )}
+
+          {pagination && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between px-2.5 py-1.5 border-t border-border-peach text-xs text-ink-muted bg-surface-soft/50 select-none mt-1">
+              <button
+                type="button"
+                disabled={pagination.page <= 1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  pagination.onPageChange(Math.max(1, pagination.page - 1));
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border-peach bg-card text-[11px] font-semibold text-ink hover:border-coral hover:text-coral disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="size-3.5" />
+                <span>Prev</span>
+              </button>
+              <span className="text-[11px] font-semibold text-ink px-1">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  pagination.onPageChange(
+                    Math.min(pagination.totalPages, pagination.page + 1)
+                  );
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border-peach bg-card text-[11px] font-semibold text-ink hover:border-coral hover:text-coral disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span>Next</span>
+                <ChevronRight className="size-3.5" />
+              </button>
             </div>
           )}
         </PopoverContent>

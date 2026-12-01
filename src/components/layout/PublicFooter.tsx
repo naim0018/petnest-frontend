@@ -13,7 +13,7 @@ const rawQuickLinks = [
   { label: "Care Guides", href: "/guides", feature: "guides" as const },
   { label: "Topic Categories", href: "/#topics", feature: "guides" as const },
   { label: "Community", href: "/community", feature: "community" as const },
-  { label: "Marketplace", href: "/marketplace", feature: "marketplace" as const },
+  { label: "Shop", href: "/marketplace", feature: "marketplace" as const },
   { label: "Adoption", href: "/adoption", feature: "adoption" as const },
   { label: "Shelter", href: "/shelter", feature: "shelter" as const },
 ];

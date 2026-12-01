@@ -4,6 +4,9 @@ import {
   History,
   Settings,
   Headphones,
+  Store,
+  PlusCircle,
+  ShoppingBag,
 } from "lucide-react";
 import { NavGroup } from "./types";
 
@@ -15,6 +18,14 @@ export const userNavItems: NavGroup[] = [
       { name: "Bookmarked Guides", path: "/user/bookmarks", icon: Bookmark },
       { name: "My Activity", path: "/user/activity", icon: History },
       { name: "Settings", path: "/user/settings", icon: Settings },
+    ],
+  },
+  {
+    group: "Store",
+    items: [
+      { name: "Store", path: "/user/store", icon: Store },
+      { name: "Create Listing", path: "/user/store/create-listing", icon: PlusCircle },
+      { name: "Orders", path: "/user/store/orders", icon: ShoppingBag },
     ],
   },
   {

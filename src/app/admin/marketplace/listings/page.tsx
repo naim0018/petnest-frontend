@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useHeaderAction } from "@/context/HeaderActionContext";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import DynamicTable, { Column, TableBadge } from "@/components/common/DynamicTable";
 import PrimaryButton from "@/components/common/PrimaryButton";
@@ -23,12 +24,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {
-  useGetMarketplaceOverviewQuery,
-  useGetLivePetsQuery,
-  useGetPetFoodsQuery,
-  useGetAccessoriesQuery,
-  useGetBooksQuery,
-  useGetMedicinesQuery,
+  useGetMarketplaceStatsQuery,
+  useGetAdminMarketplaceListingsQuery,
 } from "@/store/Api/Marketplace/marketplace.api";
 import { ListingStatus } from "@/store/Api/Marketplace/marketplace.types";
 
@@ -133,159 +130,84 @@ const CATEGORY_TABS = [
 ];
 
 export default function ListingsPage() {
+  const { setHeaderAction } = useHeaderAction();
   const [selectedCategory, setSelectedCategory] = useState("ALL");
 
+  useEffect(() => {
+    setHeaderAction(
+      <Link href="/admin/marketplace/create">
+        <PrimaryButton
+          variant="primary"
+          size="sm"
+          leftIcon={<Plus className="size-4" />}
+        >
+          Add Listing
+        </PrimaryButton>
+      </Link>
+    );
+    return () => setHeaderAction(null);
+  }, [setHeaderAction]);
+
   // Live queries
-  const { data: overview } = useGetMarketplaceOverviewQuery();
-  const { data: petsData } = useGetLivePetsQuery({ limit: 50 });
-  const { data: foodData } = useGetPetFoodsQuery({ limit: 50 });
-  const { data: accessoriesData } = useGetAccessoriesQuery({ limit: 50 });
-  const { data: booksData } = useGetBooksQuery({ limit: 50 });
-  const { data: medicinesData } = useGetMedicinesQuery({ limit: 50 });
+  const { data: statsRes } = useGetMarketplaceStatsQuery();
+  const domainParam =
+    selectedCategory === "pets"
+      ? "LIVE_PET"
+      : selectedCategory === "food"
+      ? "PET_FOOD"
+      : selectedCategory === "accessories"
+      ? "GEAR_ACCESSORIES"
+      : selectedCategory === "books"
+      ? "BOOKS"
+      : selectedCategory === "medicine"
+      ? "MEDICINE"
+      : "ALL";
 
-  // Consolidate real items
-  const consolidatedListings = useMemo(() => {
-    const list: ListingRecord[] = [];
+  const { data: listingsRes } = useGetAdminMarketplaceListingsQuery({
+    domain: domainParam,
+    limit: 100,
+  });
 
-    (petsData?.items || []).forEach((item) => {
-      list.push({
+  const stats = statsRes?.data;
+
+  const consolidatedListings = useMemo<ListingRecord[]>(() => {
+    const items = listingsRes?.data?.items || [];
+    return items.map((item) => {
+      const mappedDomain: ListingRecord["domain"] =
+        item.domain === "LIVE_PET"
+          ? "pets"
+          : item.domain === "PET_FOOD"
+          ? "food"
+          : item.domain === "GEAR_ACCESSORIES"
+          ? "accessories"
+          : item.domain === "BOOKS"
+          ? "books"
+          : "medicine";
+      return {
         id: item.id,
         title: item.title,
-        category: "Live Pets",
-        domain: "pets",
+        category: item.categoryLabel,
+        domain: mappedDomain,
         storeName: item.storeName || "PetNest Official Direct",
         price: Number(item.price),
-        salePrice: item.salePrice ? Number(item.salePrice) : null,
-        buyingPrice: item.buyingPrice ? Number(item.buyingPrice) : null,
+        salePrice: item.salePrice != null ? Number(item.salePrice) : null,
+        buyingPrice: item.buyingPrice != null ? Number(item.buyingPrice) : null,
         thumbnailImage: item.thumbnailImage,
-        coverImage: item.coverImage,
-        videoUrls: item.videoUrls,
-        inventory: item.quantity,
-        featured: item.isFeatured,
-        status: item.status,
-        createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
-      });
+        inventory: item.stock,
+        featured: Boolean(item.isFeatured),
+        status: item.status as ListingStatus,
+        createdAt: item.createdAt
+          ? new Date(item.createdAt).toLocaleDateString()
+          : "Recent",
+      };
     });
+  }, [listingsRes]);
 
-    (foodData?.items || []).forEach((item) => {
-      list.push({
-        id: item.id,
-        title: item.title,
-        category: "Pet Food",
-        domain: "food",
-        storeName: item.storeName || "PetNest Official Direct",
-        price: Number(item.price),
-        salePrice: item.salePrice ? Number(item.salePrice) : null,
-        buyingPrice: item.buyingPrice ? Number(item.buyingPrice) : null,
-        thumbnailImage: item.thumbnailImage,
-        coverImage: item.coverImage,
-        videoUrls: item.videoUrls,
-        inventory: item.stockQuantity,
-        featured: item.isFeatured,
-        status: item.status,
-        createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
-      });
-    });
+  const filteredData = consolidatedListings;
 
-    (accessoriesData?.items || []).forEach((item) => {
-      list.push({
-        id: item.id,
-        title: item.title,
-        category: "Accessories",
-        domain: "accessories",
-        storeName: item.storeName || "PetNest Official Direct",
-        price: Number(item.price),
-        salePrice: item.salePrice ? Number(item.salePrice) : null,
-        buyingPrice: item.buyingPrice ? Number(item.buyingPrice) : null,
-        thumbnailImage: item.thumbnailImage,
-        coverImage: item.coverImage,
-        videoUrls: item.videoUrls,
-        inventory: item.stockQuantity,
-        featured: item.isFeatured,
-        status: item.status,
-        createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
-      });
-    });
-
-    (booksData?.items || []).forEach((item) => {
-      list.push({
-        id: item.id,
-        title: item.title,
-        category: "Books & Media",
-        domain: "books",
-        storeName: item.storeName || "PetNest Official Direct",
-        price: Number(item.price),
-        salePrice: item.salePrice ? Number(item.salePrice) : null,
-        buyingPrice: item.buyingPrice ? Number(item.buyingPrice) : null,
-        thumbnailImage: item.thumbnailImage,
-        coverImage: item.coverImage,
-        videoUrls: item.videoUrls,
-        inventory: item.stockQuantity,
-        featured: item.isFeatured,
-        status: item.status,
-        createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
-      });
-    });
-
-    (medicinesData?.items || []).forEach((item) => {
-      list.push({
-        id: item.id,
-        title: item.title,
-        category: "Medicine",
-        domain: "medicine",
-        storeName: item.storeName || "PetNest Official Direct",
-        price: Number(item.price),
-        salePrice: item.salePrice ? Number(item.salePrice) : null,
-        buyingPrice: item.buyingPrice ? Number(item.buyingPrice) : null,
-        thumbnailImage: item.thumbnailImage,
-        coverImage: item.coverImage,
-        videoUrls: item.videoUrls,
-        inventory: item.stockQuantity,
-        featured: item.isFeatured,
-        status: item.status,
-        createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
-      });
-    });
-
-    return list.length ? list : fallbackListings;
-  }, [petsData, foodData, accessoriesData, booksData, medicinesData]);
-
-  // Client filtering
-  const filteredData = useMemo(() => {
-    if (selectedCategory === "ALL") return consolidatedListings;
-    return consolidatedListings.filter((row) => row.domain === selectedCategory);
-  }, [consolidatedListings, selectedCategory]);
-
-  // Fallback valuation computations if overview valuation is empty
-  const computedStats = useMemo(() => {
-    let totalCost = 0;
-    let totalRetail = 0;
-    consolidatedListings.forEach((item) => {
-      const retail = (item.salePrice ?? item.price) * (item.inventory || 1);
-      const cost = (item.buyingPrice ?? 0) * (item.inventory || 1);
-      totalRetail += retail;
-      totalCost += cost;
-    });
-    const grossProfit = totalRetail - totalCost;
-    const avgMargin = totalRetail > 0 ? ((grossProfit / totalRetail) * 100).toFixed(1) : "0";
-    return {
-      totalCost,
-      totalRetail,
-      grossProfit,
-      avgMargin,
-    };
-  }, [consolidatedListings]);
-
-  const valuation = overview?.valuation;
-  const costValuationFormatted = valuation
-    ? `৳${valuation.totalCostValuation.toLocaleString()}`
-    : `৳${computedStats.totalCost.toLocaleString()}`;
-  const grossProfitFormatted = valuation
-    ? `৳${valuation.estimatedGrossProfit.toLocaleString()}`
-    : `৳${computedStats.grossProfit.toLocaleString()}`;
-  const avgMarginFormatted = valuation
-    ? `${valuation.avgMarginPercent}%`
-    : `${computedStats.avgMargin}%`;
+  const costValuationFormatted = `৳${(stats?.inventoryCostValuation ?? 0).toLocaleString()}`;
+  const grossProfitFormatted = `৳${(stats?.estimatedGrossProfit ?? 0).toLocaleString()}`;
+  const avgMarginFormatted = `${stats?.averageGrossMargin ?? 0}%`;
 
   const getDomainIcon = (domain: ListingRecord["domain"]) => {
     switch (domain) {
@@ -479,32 +401,12 @@ export default function ListingsPage() {
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-quicksand text-ink">Marketplace Listings</h2>
-          <p className="text-sm text-ink-muted mt-1">
-            Browse, inspect, monitor profit margins, and manage inventory across all marketplace domains.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/admin/marketplace/create">
-            <PrimaryButton
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="size-4" />}
-            >
-              Add Listing
-            </PrimaryButton>
-          </Link>
-        </div>
-      </div>
-
       {/* Valuation & Margin Stats Cards */}
       <AnimatedContainer delay={0.1}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
             title="Total Active Listings"
-            value={(overview?.counts?.total ?? consolidatedListings.length).toString()}
+            value={(stats?.totalActiveListings ?? consolidatedListings.length).toString()}
             trendText="Across 5 catalog categories"
             trendType="positive"
             icon={<ShoppingBag className="size-5 text-coral" />}
@@ -534,7 +436,7 @@ export default function ListingsPage() {
       </AnimatedContainer>
 
       {/* Category Tab Filter */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
         {CATEGORY_TABS.map((tab) => {
           const isActive = selectedCategory === tab.id;
           return (
@@ -542,7 +444,7 @@ export default function ListingsPage() {
               key={tab.id}
               type="button"
               onClick={() => setSelectedCategory(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all shrink-0 cursor-pointer font-quicksand ${
                 isActive
                   ? "bg-coral text-white shadow-xs"
                   : "bg-card border border-border-peach text-ink-muted hover:text-ink hover:bg-surface-muted"
@@ -564,6 +466,101 @@ export default function ListingsPage() {
           pageSize={10}
           title="Master Marketplace Inventory & Profitability"
           hoverable
+          renderGridCard={(row) => {
+            const effectiveRetail = row.salePrice ?? row.price;
+            const profit =
+              row.buyingPrice != null ? effectiveRetail - row.buyingPrice : null;
+            const margin =
+              profit != null && effectiveRetail > 0
+                ? ((profit / effectiveRetail) * 100).toFixed(1)
+                : null;
+            return (
+              <div className="rounded-xl border border-border-peach bg-card overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col">
+                <div className="relative aspect-4/3 w-full bg-surface-muted overflow-hidden">
+                  {row.thumbnailImage ? (
+                    <img
+                      src={row.thumbnailImage}
+                      alt={row.title}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-coral/50">
+                      {getDomainIcon(row.domain)}
+                    </div>
+                  )}
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-card/90 backdrop-blur-xs text-[11px] font-bold text-coral shadow-xs">
+                    {row.category}
+                  </span>
+                  <div className="absolute top-2.5 right-2.5">
+                    <TableBadge
+                      variant={
+                        row.status === "ACTIVE"
+                          ? "success"
+                          : row.status === "SOLD_OUT"
+                          ? "neutral"
+                          : "warning"
+                      }
+                      dot={row.status === "ACTIVE"}
+                    >
+                      {row.status === "ACTIVE"
+                        ? "Active"
+                        : row.status === "SOLD_OUT"
+                        ? "Sold Out"
+                        : row.status === "DRAFT"
+                        ? "Draft"
+                        : "Archived"}
+                    </TableBadge>
+                  </div>
+                </div>
+
+                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h4 className="font-bold text-sm text-ink line-clamp-1 font-quicksand">
+                      {row.title}
+                    </h4>
+                    <p className="text-xs text-ink-muted mt-0.5">{row.storeName}</p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-peach/60 text-xs">
+                    <div>
+                      <span className="text-[10px] uppercase text-ink-muted block">Retail</span>
+                      <span className="font-extrabold text-coral">
+                        ৳{effectiveRetail.toLocaleString()}
+                      </span>
+                      {row.salePrice != null && row.salePrice < row.price && (
+                        <span className="text-[10px] text-ink-faint line-through ml-1">
+                          ৳{row.price.toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] uppercase text-ink-muted block">Cost</span>
+                      <span className="font-bold text-ink">
+                        {row.buyingPrice != null ? `৳${row.buyingPrice.toLocaleString()}` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-border-peach/60 text-xs">
+                    {profit != null ? (
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                          profit >= 0
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"
+                        }`}
+                      >
+                        {profit >= 0 ? "+" : ""}৳{profit.toLocaleString()} ({margin}%)
+                      </span>
+                    ) : (
+                      <span className="text-ink-muted text-[11px]">No cost set</span>
+                    )}
+                    <span className="font-bold text-ink-muted">{row.inventory} units</span>
+                  </div>
+                </div>
+              </div>
+            );
+          }}
         />
       </AnimatedContainer>
     </div>
