@@ -28,7 +28,7 @@ const authSlice = createSlice({
         userId: payload.id || payload.userId || state.user?.userId || "",
         role: payload.role || state.user?.role || "USER",
         phone: payload.phone || state.user?.phone || "",
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         name: payload.name || (state.user as any)?.name || "",
       };
     },

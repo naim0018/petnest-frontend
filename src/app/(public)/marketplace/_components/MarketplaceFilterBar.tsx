@@ -86,7 +86,7 @@ export default function MarketplaceFilterBar({
         onChange({ ...filters, location: detected });
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Real Species & Breeds with 5-per-page pagination

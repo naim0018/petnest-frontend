@@ -203,7 +203,7 @@ export default function LoginPage() {
       } else {
         router.push("/user/dashboard");
       }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     } catch (err: any) {
       const errorMessage =
         err?.data?.message ||
@@ -232,7 +232,7 @@ export default function LoginPage() {
       }
       toast.success("Account created successfully! Welcome to PetNest.");
       router.push("/user/dashboard");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     } catch (err: any) {
       const errorMessage =
         err?.data?.message ||

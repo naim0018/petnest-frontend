@@ -1161,7 +1161,7 @@ const DynamicTable = <T extends object>({
                     {/* Top Image Section (Only rendered if item has an image) */}
                     {hasImage && (
                       <div className="relative h-44 sm:h-48 w-full bg-surface-muted overflow-hidden shrink-0 card-image-container">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img
                           src={imageUrl!}
                           alt={

@@ -84,7 +84,7 @@ export default function PublicNavbar() {
   const pathname = usePathname();
 
   // Redux user for staff shortcuts in mobile drawer
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const authUser = useAppSelector((state) => (state.auth as any)?.user);
   const userRole = (authUser?.role || "").toUpperCase();
   const isStaff = ["SUPERADMIN", "ADMIN", "VET", "AUTHOR"].includes(userRole);

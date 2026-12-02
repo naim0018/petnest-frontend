@@ -244,7 +244,7 @@ export default function ProfileEditor({
       }
 
       toast.success("Profile updated successfully!");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     } catch (err: any) {
       const errorMsg =
         err?.data?.message || err?.message || "Failed to update profile";
@@ -281,13 +281,17 @@ export default function ProfileEditor({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     } catch (err: any) {
       const errorMsg =
         err?.data?.message || err?.message || "Failed to change password";
       toast.error(errorMsg);
     }
   };
+
+  useEffect(() => {
+    saveProfileRef.current = handleSaveProfile;
+  });
 
   if (isMeLoading) {
     return (
@@ -346,8 +350,6 @@ export default function ProfileEditor({
         year: "numeric",
       })
     : "Recently";
-
-  saveProfileRef.current = handleSaveProfile;
 
   return (
     <div className="w-full space-y-6">

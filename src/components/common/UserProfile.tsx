@@ -40,7 +40,7 @@ export default function UserProfile({
   const dispatch = useAppDispatch();
   const [logoutMutation] = useLogoutMutation();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const user = useAppSelector((state) => (state.auth as any)?.user);
 
   useEffect(() => {

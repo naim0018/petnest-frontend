@@ -84,7 +84,7 @@ export default function GuideCategoryDropdown({
       toast.success(`Category updated to "${cat.name}"`);
     } catch (err: unknown) {
       setOptimisticCategory(null);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const errObj = err as any;
       const message =
         errObj?.data?.message ||

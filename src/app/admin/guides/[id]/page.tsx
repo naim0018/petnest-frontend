@@ -85,7 +85,7 @@ export default function ViewGuideDetailPage({
   const router = useRouter();
   const { setHeaderAction } = useHeaderAction();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const user = useAppSelector((state) => (state.auth as any)?.user);
   const canPublish = ["SUPERADMIN", "ADMIN", "VET"].includes(
     user?.role?.toUpperCase() || ""

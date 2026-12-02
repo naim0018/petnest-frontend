@@ -93,7 +93,7 @@ export default function GuideSpeciesDropdown({
       );
     } catch (err: unknown) {
       setOptimisticSpecies(null);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const errObj = err as any;
       const message =
         errObj?.data?.message ||

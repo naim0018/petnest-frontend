@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { configureStore } from "@reduxjs/toolkit";
 import authReducer from "./features/AuthSlice/authSlice";
 import petFilterReducer from "./features/PetFilterSlice/petFilterSlice";

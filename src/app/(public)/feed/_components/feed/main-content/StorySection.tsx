@@ -86,7 +86,7 @@ export function StorySection({
 }: StorySectionProps) {
   let feedFilter: ReturnType<typeof useFeedFilter> | null = null;
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+     
     feedFilter = useFeedFilter();
   } catch {
     feedFilter = null;

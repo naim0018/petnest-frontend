@@ -52,7 +52,7 @@ export default function GuideOrderInput({
       );
     } catch (err: unknown) {
       setVal(currentOrder ?? 0);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const errObj = err as any;
       const message =
         errObj?.data?.message ||

@@ -80,7 +80,7 @@ export default function GuideStatusDropdown({
   const [optimisticStatus, setOptimisticStatus] = useState<GuideStatus | null>(null);
   const [updateGuide, { isLoading: isUpdating }] = useUpdateGuideMutation();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const user = useAppSelector((state) => (state.auth as any)?.user);
   const canDirectPublish = ["SUPERADMIN", "ADMIN", "VET"].includes(
     user?.role?.toUpperCase() || ""
@@ -124,7 +124,7 @@ export default function GuideStatusDropdown({
     } catch (err: unknown) {
       // Rollback optimistic state if mutation fails
       setOptimisticStatus(null);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const errObj = err as any;
       const message =
         errObj?.data?.message ||

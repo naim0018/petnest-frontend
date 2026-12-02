@@ -90,7 +90,7 @@ export function useSpecies(idOrSlug: string) {
   return useQuery({
     queryKey: ["species", idOrSlug],
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const data: any = await request(GRAPHQL_ENDPOINT, GET_SPECIES, {
         idOrSlug,
       });
@@ -107,7 +107,7 @@ export function useBreed(idOrSlug: string) {
   return useQuery({
     queryKey: ["breed", idOrSlug],
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const data: any = await request(GRAPHQL_ENDPOINT, GET_BREED, {
         idOrSlug,
       });
@@ -125,7 +125,7 @@ export function useAllSpeciesDropdown() {
     queryKey: ["allSpeciesDropdown"],
     queryFn: async () => {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const data: any = await request(GRAPHQL_ENDPOINT, GET_ALL_SPECIES_DROPDOWN);
         if (data?.allSpecies && Array.isArray(data.allSpecies)) {
           return data.allSpecies;
@@ -139,7 +139,7 @@ export function useAllSpeciesDropdown() {
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/pets/species?limit=100`
       );
       const json = await res.json();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       return (json?.data?.items || []).map((item: any) => ({
         id: item.id,
         name: item.name,
@@ -160,7 +160,7 @@ export function useBreedsBySpeciesDropdown(speciesIdOrSlug: string) {
       if (!speciesIdOrSlug) return [];
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const data: any = await request(GRAPHQL_ENDPOINT, GET_BREEDS_BY_SPECIES_DROPDOWN, {
           speciesIdOrSlug,
         });
@@ -176,7 +176,7 @@ export function useBreedsBySpeciesDropdown(speciesIdOrSlug: string) {
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/pets/species/${speciesIdOrSlug}/breeds?limit=100`
       );
       const json = await res.json();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       return (json?.data?.items || []).map((item: any) => ({
         id: item.id,
         name: item.name,

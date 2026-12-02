@@ -193,7 +193,7 @@ export default function BreedDetailsPage({
           <div className="flex items-center gap-2.5 sm:gap-3 py-1 min-w-[200px] max-w-[260px] sm:max-w-[340px] md:max-w-[420px] lg:max-w-[500px]">
             {guide.coverImage ? (
               <div className="relative size-10 sm:size-12 rounded-lg bg-surface-muted overflow-hidden shrink-0 border border-border-peach">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={guide.coverImage}
                   alt={guide.title}
@@ -592,7 +592,7 @@ export default function BreedDetailsPage({
             >
               {guide.coverImage && (
                 <div className="relative h-44 w-full bg-surface-muted overflow-hidden shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={guide.coverImage}
                     alt={guide.title}

@@ -78,7 +78,7 @@ export function CreatePostCard({ onPostSubmit, onClose, textareaRef }: CreatePos
           {/* Media Preview Box */}
           {mediaPreview && (
             <div className="relative rounded-xl overflow-hidden border border-border-peach bg-surface-muted max-h-60 group">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src={mediaPreview}
                 alt="Story media preview"

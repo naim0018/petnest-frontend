@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { useState } from "react";
 import { Calendar as CalendarIcon, X, Info } from "lucide-react";
 import Calendar from "react-calendar";

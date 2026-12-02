@@ -277,7 +277,7 @@ export default function EditGuidePage({
   }, [guide, hydratedVersion, reset, setValue]);
 
   // Redux Auth User
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const user = useAppSelector((state) => (state.auth as any)?.user);
   const isSuperAdmin = user?.role?.toUpperCase() === "SUPERADMIN";
   const canDirectPublish = ["SUPERADMIN", "ADMIN", "VET"].includes(
