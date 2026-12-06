@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Link from "next/link";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import DynamicTable, { Column } from "@/components/common/DynamicTable";
 import PrimaryButton from "@/components/common/PrimaryButton";
@@ -10,7 +11,7 @@ import {
   useUpdateListingStatusMutation,
 } from "@/store/Api/Marketplace/marketplace.api";
 import { toast } from "sonner";
-import { Clock, Check, X, ShoppingBag, Store, ShieldCheck } from "lucide-react";
+import { Clock, Check, Eye, ShoppingBag, Store, ShieldCheck } from "lucide-react";
 
 interface PendingReviewItem {
   id: string;
@@ -45,7 +46,7 @@ const domainLabels: Record<string, string> = {
 
 export default function ReviewListingPage() {
   const { data: response, isLoading } = useGetAdminMarketplaceListingsQuery({
-    status: "PENDING_REVIEW",
+    status: "PENDING_REVIEW,RESUBMITTED",
     limit: 100,
   });
   const [updateListingStatus, { isLoading: isUpdating }] =
@@ -56,10 +57,7 @@ export default function ReviewListingPage() {
     return Array.isArray(raw) ? raw : [];
   }, [response]);
 
-  const handleDecision = async (
-    item: PendingReviewItem,
-    nextStatus: "ACTIVE" | "REJECTED"
-  ) => {
+  const handleQuickApprove = async (item: PendingReviewItem) => {
     const apiType = domainToApiType[item.domain];
     if (!apiType) {
       toast.error("Unknown listing domain");
@@ -70,13 +68,9 @@ export default function ReviewListingPage() {
       await updateListingStatus({
         type: apiType,
         id: item.id,
-        status: nextStatus,
+        status: "ACTIVE",
       }).unwrap();
-      toast.success(
-        nextStatus === "ACTIVE"
-          ? `"${item.title}" approved and published to shop.`
-          : `"${item.title}" rejected.`
-      );
+      toast.success(`"${item.title}" approved and published to shop.`);
     } catch (err: any) {
       toast.error(err?.data?.message || "Failed to update listing status.");
     }
@@ -138,6 +132,22 @@ export default function ReviewListingPage() {
       ),
     },
     {
+      key: "status",
+      label: "Status",
+      sortable: true,
+      align: "center",
+      render: (row) =>
+        row.status === "RESUBMITTED" ? (
+          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400">
+            Resubmitted
+          </span>
+        ) : (
+          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+            Pending Review
+          </span>
+        ),
+    },
+    {
       key: "createdAt",
       label: "Submitted",
       sortable: true,
@@ -154,27 +164,29 @@ export default function ReviewListingPage() {
     },
     {
       key: "actions",
-      label: "Review Decision",
+      label: "Review",
       align: "center",
       render: (row) => (
         <div className="inline-flex items-center gap-2">
-          <PrimaryButton
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isUpdating}
-            leftIcon={<X className="size-3.5" />}
-            onClick={() => handleDecision(row, "REJECTED")}
+          <Link
+            href={`/admin/marketplace/review/${row.id}?domain=${row.domain}`}
           >
-            Reject
-          </PrimaryButton>
+            <PrimaryButton
+              type="button"
+              variant="outline"
+              size="sm"
+              leftIcon={<Eye className="size-3.5" />}
+            >
+              View
+            </PrimaryButton>
+          </Link>
           <PrimaryButton
             type="button"
             variant="primary"
             size="sm"
             disabled={isUpdating}
             leftIcon={<Check className="size-3.5" />}
-            onClick={() => handleDecision(row, "ACTIVE")}
+            onClick={() => handleQuickApprove(row)}
           >
             Approve
           </PrimaryButton>

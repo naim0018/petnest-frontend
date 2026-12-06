@@ -29,6 +29,7 @@ export const userNavItems: NavGroup[] = [
           { name: "Overview", path: "/user/store" },
           { name: "Create Listing", path: "/user/store/create-listing" },
           { name: "Orders", path: "/user/store/orders" },
+          { name: "Store Settings", path: "/user/store/settings" },
         ],
       },
     ],

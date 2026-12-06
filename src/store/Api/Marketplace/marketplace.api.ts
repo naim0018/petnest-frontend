@@ -157,14 +157,38 @@ const marketplaceApi = baseApi.injectEndpoints({
     }),
 
     updateListingStatus: builder.mutation<{ success: boolean }, UpdateStatusPayload>({
-      query: ({ type, id, status }) => ({
+      query: ({ type, id, status, rejectionReason }) => ({
         url: `/marketplace/${type}/${id}/status`,
         method: 'PATCH',
-        body: { status },
+        body: { status, ...(rejectionReason !== undefined ? { rejectionReason } : {}) },
       }),
       invalidatesTags: [
         { type: 'Marketplace', id: 'LIST' },
         { type: 'Marketplace', id: 'OVERVIEW' },
+        { type: 'Marketplace', id: 'MY_STORE' },
+      ],
+    }),
+
+    getAdminListingDetail: builder.query<
+      { success?: boolean; data?: any } & Record<string, any>,
+      { type: string; id: string }
+    >({
+      query: ({ type, id }) => `/marketplace/admin/listings/${type}/${id}`,
+      providesTags: (_res, _err, { id }) => [{ type: 'Marketplace', id: `ADMIN_LISTING_${id}` }],
+    }),
+
+    resubmitSellerListing: builder.mutation<
+      { success?: boolean; data?: any },
+      { type: string; id: string; title?: string; price?: number; description?: string }
+    >({
+      query: ({ type, id, ...body }) => ({
+        url: `/marketplace/stores/me/listings/${type}/${id}/resubmit`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Marketplace', id: 'MY_STORE' },
+        { type: 'Marketplace', id: 'LIST' },
       ],
     }),
 
@@ -410,6 +434,15 @@ const marketplaceApi = baseApi.injectEndpoints({
       providesTags: [{ type: 'Marketplace', id: 'MY_STORE' }],
     }),
 
+    getMyStoreOverview: builder.query<{ success: boolean; data: any }, void>({
+      query: () => '/marketplace/stores/me/overview',
+      providesTags: [
+        { type: 'Marketplace', id: 'MY_STORE' },
+        { type: 'Marketplace', id: 'MY_STORE_ORDERS' },
+        { type: 'Marketplace', id: 'LIST' },
+      ],
+    }),
+
     createStore: builder.mutation<{ success: boolean; data: any }, any>({
       query: (body) => ({
         url: '/marketplace/stores',
@@ -558,6 +591,8 @@ export const {
   useGetPublicMarketplaceListingsQuery,
   useGetPublicMarketplaceListingByIdQuery,
   useUpdateListingStatusMutation,
+  useGetAdminListingDetailQuery,
+  useResubmitSellerListingMutation,
 
   // Live Pets
   useGetLivePetsQuery,
@@ -596,6 +631,7 @@ export const {
 
   // User Stores & Orders
   useGetMyStoreQuery,
+  useGetMyStoreOverviewQuery,
   useCreateStoreMutation,
   useResubmitStoreMutation,
   useGetMyStoreOrdersQuery,

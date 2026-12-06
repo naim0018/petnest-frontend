@@ -1,4 +1,4 @@
-export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SOLD_OUT' | 'ARCHIVED';
+export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'RESUBMITTED' | 'ACTIVE' | 'REJECTED' | 'SOLD_OUT' | 'ARCHIVED';
 
 export type PetGender = 'MALE' | 'FEMALE' | 'PROVEN_PAIR' | 'UNSEXED';
 export type HealthVerificationStatus =
@@ -419,6 +419,7 @@ export interface UpdateStatusPayload {
   type: 'pets' | 'food' | 'accessories' | 'books' | 'medicine';
   id: string;
   status: ListingStatus;
+  rejectionReason?: string;
 }
 
 export type StoreStatus = 'PENDING' | 'RESUBMITTED' | 'APPROVED' | 'REJECTED';
