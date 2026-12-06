@@ -202,6 +202,14 @@ export default function MarketplaceCreateListingForm({
   // Video State (Cloudflare R2 Direct Upload + YouTube/Vimeo Links)
   const [videoUrls, setVideoUrls] = useState<string[]>([]);
   const [videoInputUrl, setVideoInputUrl] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [foodTargetBreedId, setFoodTargetBreedId] = useState("");
+  const [accessoryTargetBreedId, setAccessoryTargetBreedId] = useState("");
+  const [bookTargetSpeciesId, setBookTargetSpeciesId] = useState("");
+  const [bookTargetBreedId, setBookTargetBreedId] = useState("");
+  const [medicineTargetSpeciesId, setMedicineTargetSpeciesId] = useState("");
+  const [medicineTargetBreedId, setMedicineTargetBreedId] = useState("");
   const [isVideoUploading, setIsVideoUploading] = useState(false);
 
   const hasUploadedVideo = useMemo(
@@ -301,6 +309,7 @@ export default function MarketplaceCreateListingForm({
             description,
             isFeatured,
             videoUrls,
+          tags,
             thumbnail,
             banner,
             gallery,
@@ -323,6 +332,7 @@ export default function MarketplaceCreateListingForm({
     description,
     isFeatured,
     videoUrls,
+          tags,
     thumbnailFile,
     bannerFile,
     galleryFiles,
@@ -360,11 +370,37 @@ export default function MarketplaceCreateListingForm({
   const [petDeliveryMethod, setPetDeliveryMethod] = useState<LiveDeliveryMethod>("LOCAL_PICKUP");
   const [petTransitGuarantee, setPetTransitGuarantee] = useState(true);
 
-  // Query breeds dynamically for selected species (5 per page)
+  // Pet Food state
+  const [foodTargetSpeciesId, setFoodTargetSpeciesId] = useState("");
+  const [foodBrand, setFoodBrand] = useState("");
+  const [foodType, setFoodType] = useState<FoodType>("SEED_MIX");
+  const [foodLifeStage, setFoodLifeStage] = useState<FoodLifeStage>("ALL_STAGES");
+  const [foodNetWeight, setFoodNetWeight] = useState("1.0");
+  const [foodWeightUnit, setFoodWeightUnit] = useState<WeightUnit>("KG");
+  const [foodIngredients, setFoodIngredients] = useState("");
+  const [foodExpiryDate, setFoodExpiryDate] = useState("");
+  const [foodIsOrganic, setFoodIsOrganic] = useState(false);
+
+  // Accessory state
+  const [accessoryCategory, setAccessoryCategory] = useState<AccessoryCategory>("CAGE");
+  const [accessoryTargetSpeciesId, setAccessoryTargetSpeciesId] = useState("");
+
+  const activeSpeciesId =
+    activeTab === "LIVE_PET"
+      ? petSpeciesId
+      : activeTab === "PET_FOOD"
+      ? foodTargetSpeciesId
+      : activeTab === "GEAR_ACCESSORIES"
+      ? accessoryTargetSpeciesId
+      : activeTab === "BOOKS"
+      ? bookTargetSpeciesId
+      : medicineTargetSpeciesId;
+
+  // Query breeds dynamically for the active tab's selected species
   const { data: breedsData } = useFindBreedsBySpeciesQuery(
-    { speciesIdOrSlug: petSpeciesId, query: { page: breedPage, limit: 5 } },
+    { speciesIdOrSlug: activeSpeciesId, query: { page: breedPage, limit: 50 } },
     {
-      skip: !petSpeciesId,
+      skip: !activeSpeciesId,
     }
   );
   const breedOptions = useMemo(
@@ -382,21 +418,6 @@ export default function MarketplaceCreateListingForm({
       })),
     [breedsData]
   );
-
-  // Pet Food state
-  const [foodTargetSpeciesId, setFoodTargetSpeciesId] = useState("");
-  const [foodBrand, setFoodBrand] = useState("");
-  const [foodType, setFoodType] = useState<FoodType>("SEED_MIX");
-  const [foodLifeStage, setFoodLifeStage] = useState<FoodLifeStage>("ALL_STAGES");
-  const [foodNetWeight, setFoodNetWeight] = useState("1.0");
-  const [foodWeightUnit, setFoodWeightUnit] = useState<WeightUnit>("KG");
-  const [foodIngredients, setFoodIngredients] = useState("");
-  const [foodExpiryDate, setFoodExpiryDate] = useState("");
-  const [foodIsOrganic, setFoodIsOrganic] = useState(false);
-
-  // Accessory state
-  const [accessoryCategory, setAccessoryCategory] = useState<AccessoryCategory>("CAGE");
-  const [accessoryTargetSpeciesId, setAccessoryTargetSpeciesId] = useState("");
   const [accessoryBrand, setAccessoryBrand] = useState("");
   const [accessoryDimensions, setAccessoryDimensions] = useState("");
   const [accessoryBarSpacing, setAccessoryBarSpacing] = useState("");
@@ -516,6 +537,7 @@ export default function MarketplaceCreateListingForm({
           coverImage: effectiveCover,
           galleryImages: galleryUrls,
           videoUrls,
+          tags,
           description: description || "No description provided.",
           isFeatured,
           status,
@@ -543,6 +565,7 @@ export default function MarketplaceCreateListingForm({
           netWeight: parseFloat(foodNetWeight) || 1.0,
           weightUnit: foodWeightUnit,
           targetSpeciesId: foodTargetSpeciesId,
+          targetBreedId: foodTargetBreedId || undefined,
           ingredients: foodIngredients || undefined,
           expiryDate: foodExpiryDate || undefined,
           isOrganic: foodIsOrganic,
@@ -550,6 +573,7 @@ export default function MarketplaceCreateListingForm({
           coverImage: effectiveCover,
           galleryImages: galleryUrls,
           videoUrls,
+          tags,
           description: description || "No description provided.",
           isFeatured,
           status,
@@ -565,6 +589,7 @@ export default function MarketplaceCreateListingForm({
           category: accessoryCategory,
           brand: accessoryBrand || undefined,
           targetSpeciesId: accessoryTargetSpeciesId || undefined,
+          targetBreedId: accessoryTargetBreedId || undefined,
           dimensions: accessoryDimensions || undefined,
           barSpacing: accessoryBarSpacing || undefined,
           material: accessoryMaterial || undefined,
@@ -574,6 +599,7 @@ export default function MarketplaceCreateListingForm({
           coverImage: effectiveCover,
           galleryImages: galleryUrls,
           videoUrls,
+          tags,
           description: description || "No description provided.",
           isFeatured,
           status,
@@ -603,6 +629,7 @@ export default function MarketplaceCreateListingForm({
           coverImage: effectiveCover,
           galleryImages: galleryUrls,
           videoUrls,
+          tags,
           description: description || "No description provided.",
           isFeatured,
           status,
@@ -636,6 +663,7 @@ export default function MarketplaceCreateListingForm({
           coverImage: effectiveCover,
           galleryImages: galleryUrls,
           videoUrls,
+          tags,
           description: description || "No description provided.",
           isFeatured,
           status,
@@ -647,7 +675,9 @@ export default function MarketplaceCreateListingForm({
       setIsSuccess(true);
       toast.success(
         status === "ACTIVE"
-          ? "Marketplace listing published successfully!"
+          ? mode === "store"
+            ? "Listing submitted for admin review!"
+            : "Marketplace listing published successfully!"
           : "Marketplace listing draft saved!"
       );
       router.push(mode === "store" ? "/user/store" : "/admin/marketplace/listings");
@@ -726,7 +756,7 @@ export default function MarketplaceCreateListingForm({
             onClick={() => handleSaveListing("ACTIVE")}
             isLoading={isSubmitting}
           >
-            Publish Listing
+            {mode === "store" ? "Submit for Review" : "Publish Listing"}
           </PrimaryButton>
         </div>
       </div>
@@ -1070,6 +1100,47 @@ export default function MarketplaceCreateListingForm({
                   required
                 />
 
+                {/* SEO Tags (All Categories) */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-ink block">
+                    SEO Tags (Optional)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg border border-border-peach bg-surface-muted/40 focus-within:border-coral">
+                    {tags.map((t) => (
+                      <span
+                        key={t}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-coral/10 text-coral text-xs font-bold"
+                      >
+                        #{t}
+                        <button
+                          type="button"
+                          onClick={() => setTags((prev) => prev.filter((x) => x !== t))}
+                          className="hover:text-coral-dark cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                    <input
+                      type="text"
+                      value={tagInput}
+                      onChange={(e) => setTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === ",") {
+                          e.preventDefault();
+                          const val = tagInput.trim().replace(/^#/, "");
+                          if (val && !tags.includes(val)) {
+                            setTags((prev) => [...prev, val]);
+                          }
+                          setTagInput("");
+                        }
+                      }}
+                      placeholder="Type tag & press Enter..."
+                      className="flex-1 min-w-[140px] bg-transparent text-xs text-ink focus:outline-none py-1"
+                    />
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                   <FormInput
                     label="Price (BDT ৳)"
@@ -1310,6 +1381,14 @@ export default function MarketplaceCreateListingForm({
                         searchable
                         required
                       />
+                      <FormSelect
+                        label="Target Breed (Optional)"
+                        placeholder="Select target breed..."
+                        options={breedOptions}
+                        value={foodTargetBreedId}
+                        onChange={(val) => setFoodTargetBreedId(val)}
+                        searchable
+                      />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1397,7 +1476,7 @@ export default function MarketplaceCreateListingForm({
                 {/* 3. ACCESSORIES FIELDS */}
                 {activeTab === "GEAR_ACCESSORIES" && (
                   <div className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormSelect
                         label="Accessory Category"
                         options={[
@@ -1420,7 +1499,22 @@ export default function MarketplaceCreateListingForm({
                         placeholder="Suitable for species..."
                         options={speciesOptions}
                         value={accessoryTargetSpeciesId}
-                        onChange={(val) => setAccessoryTargetSpeciesId(val)}
+                        onChange={(val) => {
+                          setAccessoryTargetSpeciesId(val);
+                          setAccessoryTargetBreedId("");
+                        }}
+                        searchable
+                      />
+                      <FormSelect
+                        label="Target Breed (Optional)"
+                        placeholder={
+                          accessoryTargetSpeciesId
+                            ? "Select target breed..."
+                            : "Choose species first"
+                        }
+                        options={breedOptions}
+                        value={accessoryTargetBreedId}
+                        onChange={(val) => setAccessoryTargetBreedId(val)}
                         searchable
                       />
                     </div>

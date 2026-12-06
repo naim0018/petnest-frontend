@@ -1,211 +1,228 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo } from "react";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import DynamicTable, { Column } from "@/components/common/DynamicTable";
+import PrimaryButton from "@/components/common/PrimaryButton";
 import { StatsCard } from "@/components/common/StatsCard";
-import { Clock, Check, X, ShieldAlert, ShoppingBag, Store, ShieldCheck } from "lucide-react";
+import {
+  useGetAdminMarketplaceListingsQuery,
+  useUpdateListingStatusMutation,
+} from "@/store/Api/Marketplace/marketplace.api";
+import { toast } from "sonner";
+import { Clock, Check, X, ShoppingBag, Store, ShieldCheck } from "lucide-react";
 
-interface ReviewListingRecord {
+interface PendingReviewItem {
   id: string;
   title: string;
-  seller: string;
-  category: string;
-  price: string;
-  vetClearanceSubmitted: boolean;
-  submittedAt: string;
+  domain: string;
+  price: number;
+  salePrice?: number | null;
+  storeName?: string | null;
+  thumbnailImage?: string | null;
+  status: string;
+  createdAt: string;
 }
 
-const mockListingsQueue: ReviewListingRecord[] = [
-  {
-    id: "REV-L01",
-    title: "Registered French Bulldog Puppies (Health Guaranteed)",
-    seller: "Montrose Frenchies",
-    category: "Dogs & Puppies",
-    price: "$2,400",
-    vetClearanceSubmitted: true,
-    submittedAt: "1 hour ago",
-  },
-  {
-    id: "REV-L02",
-    title: "Bengal Kittens (F5 Generation with Pedigree Papers)",
-    seller: "WildLeopard Cats",
-    category: "Cats & Kittens",
-    price: "$1,750",
-    vetClearanceSubmitted: true,
-    submittedAt: "3 hours ago",
-  },
-  {
-    id: "REV-L03",
-    title: "NutriBoost Canine Raw Herb Extract (Uncertified)",
-    seller: "HerbalPets Direct",
-    category: "Supplements",
-    price: "$38.00",
-    vetClearanceSubmitted: false,
-    submittedAt: "6 hours ago",
-  },
-  {
-    id: "REV-L04",
-    title: "Hand-reared African Grey Parrot",
-    seller: "ExoticAvian Care",
-    category: "Birds & Avian",
-    price: "$1,900",
-    vetClearanceSubmitted: true,
-    submittedAt: "1 day ago",
-  },
-];
+const domainToApiType: Record<
+  string,
+  "pets" | "food" | "accessories" | "books" | "medicine"
+> = {
+  LIVE_PET: "pets",
+  PET_FOOD: "food",
+  ACCESSORY: "accessories",
+  BOOK: "books",
+  MEDICINE: "medicine",
+};
+
+const domainLabels: Record<string, string> = {
+  LIVE_PET: "Live Pet",
+  PET_FOOD: "Pet Food",
+  ACCESSORY: "Accessories",
+  BOOK: "Books & Media",
+  MEDICINE: "Medicine & Care",
+};
 
 export default function ReviewListingPage() {
-  const [data, setData] = useState<ReviewListingRecord[]>(mockListingsQueue);
-  const [notification, setNotification] = useState<string | null>(null);
+  const { data: response, isLoading } = useGetAdminMarketplaceListingsQuery({
+    status: "PENDING_REVIEW",
+    limit: 100,
+  });
+  const [updateListingStatus, { isLoading: isUpdating }] =
+    useUpdateListingStatusMutation();
 
-  const handleApprove = (row: ReviewListingRecord) => {
-    setData((prev) => prev.filter((item) => item.id !== row.id));
-    setNotification(`Listing "${row.title}" approved and live in Marketplace.`);
-    setTimeout(() => setNotification(null), 4000);
+  const items: PendingReviewItem[] = useMemo(() => {
+    const raw = (response as any)?.data?.items ?? (response as any)?.items ?? [];
+    return Array.isArray(raw) ? raw : [];
+  }, [response]);
+
+  const handleDecision = async (
+    item: PendingReviewItem,
+    nextStatus: "ACTIVE" | "REJECTED"
+  ) => {
+    const apiType = domainToApiType[item.domain];
+    if (!apiType) {
+      toast.error("Unknown listing domain");
+      return;
+    }
+
+    try {
+      await updateListingStatus({
+        type: apiType,
+        id: item.id,
+        status: nextStatus,
+      }).unwrap();
+      toast.success(
+        nextStatus === "ACTIVE"
+          ? `"${item.title}" approved and published to shop.`
+          : `"${item.title}" rejected.`
+      );
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to update listing status.");
+    }
   };
 
-  const handleReject = (row: ReviewListingRecord) => {
-    setData((prev) => prev.filter((item) => item.id !== row.id));
-    setNotification(`Listing "${row.title}" rejected and returned to seller.`);
-    setTimeout(() => setNotification(null), 4000);
-  };
+  const uniqueStores = useMemo(
+    () => new Set(items.map((i) => i.storeName).filter(Boolean)).size,
+    [items]
+  );
 
-  const columns: Column<ReviewListingRecord>[] = [
+  const columns: Column<PendingReviewItem>[] = [
     {
       key: "title",
-      label: "Listing Under Review",
+      label: "Listing",
       sortable: true,
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="size-9 rounded-lg bg-coral-light flex items-center justify-center text-coral shrink-0">
-            <ShoppingBag className="size-5" />
-          </div>
-          <div>
-            <p className="font-bold text-ink leading-tight line-clamp-1">{row.title}</p>
-            <span className="text-xs text-ink-muted">{row.category}</span>
+          {row.thumbnailImage ? (
+            <img
+              src={row.thumbnailImage}
+              alt={row.title}
+              className="size-10 rounded-lg object-cover border border-border-peach shrink-0"
+            />
+          ) : (
+            <div className="size-10 rounded-lg bg-surface-muted border border-border-peach flex items-center justify-center shrink-0">
+              <ShoppingBag className="size-4 text-coral" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="font-bold text-ink leading-tight truncate max-w-[260px]">
+              {row.title}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {domainLabels[row.domain] || row.domain}
+            </p>
           </div>
         </div>
       ),
     },
     {
-      key: "seller",
-      label: "Vendor / Store",
+      key: "storeName",
+      label: "Seller Store",
       sortable: true,
-      render: (row) => <span className="text-xs font-semibold text-ink">{row.seller}</span>,
+      render: (row) => (
+        <span className="text-xs font-semibold text-ink">
+          {row.storeName || "Seller Store"}
+        </span>
+      ),
     },
     {
       key: "price",
       label: "Price",
       sortable: true,
-      render: (row) => <span className="text-sm font-bold text-coral">{row.price}</span>,
-    },
-    {
-      key: "vetClearanceSubmitted",
-      label: "Health / License Docs",
       align: "center",
       render: (row) => (
-        <span
-          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-            row.vetClearanceSubmitted
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-              : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400"
-          }`}
-        >
-          {row.vetClearanceSubmitted ? (
-            <>
-              <ShieldCheck className="size-3.5" /> Vet Docs Verified
-            </>
-          ) : (
-            <>
-              <ShieldAlert className="size-3.5" /> Missing Certification
-            </>
-          )}
+        <span className="text-xs font-bold text-ink">
+          ৳{Number(row.salePrice ?? row.price ?? 0).toLocaleString()}
         </span>
       ),
     },
     {
-      key: "submittedAt",
+      key: "createdAt",
       label: "Submitted",
+      sortable: true,
       align: "center",
-      render: (row) => <span className="text-xs text-ink-muted">{row.submittedAt}</span>,
+      render: (row) => (
+        <span className="text-xs text-ink-muted">
+          {new Date(row.createdAt).toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}
+        </span>
+      ),
     },
-  ];
-
-  const actions = [
     {
-      label: "Approve Listing",
-      icon: <Check className="size-4" />,
-      variant: "primary" as const,
-      onClick: (row: ReviewListingRecord) => handleApprove(row),
-    },
-    {
-      label: "Reject / Flag Listing",
-      icon: <X className="size-4" />,
-      variant: "danger" as const,
-      onClick: (row: ReviewListingRecord) => handleReject(row),
+      key: "actions",
+      label: "Review Decision",
+      align: "center",
+      render: (row) => (
+        <div className="inline-flex items-center gap-2">
+          <PrimaryButton
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isUpdating}
+            leftIcon={<X className="size-3.5" />}
+            onClick={() => handleDecision(row, "REJECTED")}
+          >
+            Reject
+          </PrimaryButton>
+          <PrimaryButton
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={isUpdating}
+            leftIcon={<Check className="size-3.5" />}
+            onClick={() => handleDecision(row, "ACTIVE")}
+          >
+            Approve
+          </PrimaryButton>
+        </div>
+      ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-quicksand text-ink">Listing Review Queue</h2>
-          <p className="text-sm text-ink-muted mt-1">
-            Audit pet welfare verification, vendor licenses, breeder health certificates, and compliance.
-          </p>
-        </div>
-      </div>
-
-      {notification && (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-semibold flex items-center justify-between">
-          <span>{notification}</span>
-          <button
-            onClick={() => setNotification(null)}
-            className="text-emerald-700 dark:text-emerald-400 hover:underline text-xs"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <AnimatedContainer delay={0.1}>
+    <div className="w-full space-y-6">
+      <AnimatedContainer delay={0.05}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatsCard
-            title="Awaiting Moderation"
-            value={`${data.length} Listings`}
-            trendText="Audit backlog < 4 hours"
-            trendType="positive"
+            title="Pending Review"
+            value={`${items.length} Listings`}
+            trendText="Awaiting admin approval"
+            trendType="neutral"
             icon={<Clock className="size-5 text-coral" />}
           />
           <StatsCard
-            title="Animal Welfare Checks"
-            value="3 Pet Listings"
-            trendText="Health guarantees attached"
+            title="Submitting Stores"
+            value={`${uniqueStores} Stores`}
+            trendText="Approved seller stores"
             trendType="positive"
-            icon={<ShieldCheck className="size-5 text-coral" />}
+            icon={<Store className="size-5 text-coral" />}
           />
           <StatsCard
-            title="Flagged / Missing Docs"
-            value="1 Submission"
-            trendText="Requires follow-up with vendor"
-            trendType="negative"
-            icon={<ShieldAlert className="size-5 text-coral" />}
+            title="Moderation Mode"
+            value="Manual Review"
+            trendText="Approved items go live in shop"
+            trendType="positive"
+            icon={<ShieldCheck className="size-5 text-coral" />}
           />
         </div>
       </AnimatedContainer>
 
-      <AnimatedContainer delay={0.2}>
+      <AnimatedContainer delay={0.1}>
         <DynamicTable
-          data={data}
+          data={items}
           columns={columns}
-          actions={actions}
+          loading={isLoading}
           searchable
-          searchPlaceholder="Search listing submissions or sellers..."
-          emptyMessage="All vendor listings have been reviewed and moderated!"
-          title="Pending Marketplace Submissions"
+          searchPlaceholder="Search pending listings or stores..."
+          pagination
+          pageSize={10}
+          title="Listings Pending Admin Review"
           hoverable
+          emptyMessage="No listings waiting for review."
         />
       </AnimatedContainer>
     </div>

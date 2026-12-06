@@ -1,87 +1,132 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import Link from "next/link";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import DynamicTable, { Column } from "@/components/common/DynamicTable";
 import PrimaryButton from "@/components/common/PrimaryButton";
 import { StatsCard } from "@/components/common/StatsCard";
 import Avatar from "@/components/common/Avatar";
-import { Store, Plus, ShieldCheck, Star, PackageCheck, AlertCircle } from "lucide-react";
+import { useHeaderAction } from "@/context/HeaderActionContext";
+import { useGetAdminStoresQuery } from "@/store/Api/Marketplace/marketplace.api";
+import {
+  Store,
+  Plus,
+  ShieldCheck,
+  AlertCircle,
+  Eye,
+  BadgeCheck,
+} from "lucide-react";
 
-interface StoreRecord {
+interface StoreOwner {
   id: string;
   name: string;
-  category: string;
-  logoUrl: string;
-  listingsCount: number;
-  totalOrders: number;
-  rating: number;
-  isVerified: boolean;
-  status: "Active" | "Pending Approval" | "Suspended";
+  email: string;
 }
 
-const mockStores: StoreRecord[] = [
-  {
-    id: "STR-01",
-    name: "Willow Creek Kennels",
-    category: "Ethical Dog Breeder",
-    logoUrl: "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=150&q=80",
-    listingsCount: 8,
-    totalOrders: 142,
-    rating: 4.9,
-    isVerified: true,
-    status: "Active",
+interface AdminStoreRecord {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  description: string;
+  phone: string;
+  address: string;
+  logo?: string | null;
+  status: "PENDING" | "RESUBMITTED" | "APPROVED" | "REJECTED";
+  verificationStatus?: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
+  rejectionReason?: string | null;
+  pendingChanges?: Record<string, any> | null;
+  ordersCount: number;
+  owner: StoreOwner | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const statusConfig: Record<
+  AdminStoreRecord["status"],
+  { label: string; className: string }
+> = {
+  APPROVED: {
+    label: "Approved",
+    className:
+      "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400",
   },
-  {
-    id: "STR-02",
-    name: "PetPurity Botanicals",
-    category: "Organic Pet Nutrition",
-    logoUrl: "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=150&q=80",
-    listingsCount: 42,
-    totalOrders: 1840,
-    rating: 4.8,
-    isVerified: true,
-    status: "Active",
+  PENDING: {
+    label: "Pending",
+    className:
+      "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
   },
-  {
-    id: "STR-03",
-    name: "SilverMist Cattery",
-    category: "Pedigree Cat Breeder",
-    logoUrl: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=150&q=80",
-    listingsCount: 5,
-    totalOrders: 89,
-    rating: 5.0,
-    isVerified: true,
-    status: "Active",
+  RESUBMITTED: {
+    label: "Resubmitted",
+    className:
+      "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400",
   },
-  {
-    id: "STR-04",
-    name: "TechPaws Labs",
-    category: "Smart Pet Gadgets",
-    logoUrl: "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=150&q=80",
-    listingsCount: 16,
-    totalOrders: 920,
-    rating: 4.6,
-    isVerified: true,
-    status: "Active",
+  REJECTED: {
+    label: "Rejected",
+    className:
+      "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400",
   },
-  {
-    id: "STR-05",
-    name: "ArtisanPet Studio",
-    category: "Bespoke Pet Accessories",
-    logoUrl: "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=150&q=80",
-    listingsCount: 12,
-    totalOrders: 310,
-    rating: 4.7,
-    isVerified: false,
-    status: "Pending Approval",
+};
+
+const verificationConfig: Record<
+  NonNullable<AdminStoreRecord["verificationStatus"]>,
+  { label: string; className: string }
+> = {
+  VERIFIED: {
+    label: "Verified",
+    className:
+      "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400",
   },
-];
+  PENDING: {
+    label: "Review KYC",
+    className:
+      "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
+  },
+  REJECTED: {
+    label: "Rejected",
+    className:
+      "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400",
+  },
+  UNVERIFIED: {
+    label: "Unverified",
+    className: "bg-surface-muted text-ink-muted",
+  },
+};
 
 export default function StoresPage() {
-  const [data] = useState<StoreRecord[]>(mockStores);
+  const { setHeaderAction } = useHeaderAction();
+  const { data: response, isLoading } = useGetAdminStoresQuery();
 
-  const columns: Column<StoreRecord>[] = [
+  useEffect(() => {
+    setHeaderAction(
+      <Link href="/admin/marketplace/stores/create">
+        <PrimaryButton
+          variant="primary"
+          size="sm"
+          leftIcon={<Plus className="size-4" />}
+        >
+          Add Partner Store
+        </PrimaryButton>
+      </Link>
+    );
+    return () => setHeaderAction(null);
+  }, [setHeaderAction]);
+
+  const payload = response?.data ?? response;
+  const stores: AdminStoreRecord[] = useMemo(
+    () => (Array.isArray(payload?.items) ? payload.items : []),
+    [payload]
+  );
+
+  const stats = payload?.stats ?? {
+    total: stores.length,
+    approved: stores.filter((s) => s.status === "APPROVED").length,
+    pending: stores.filter((s) => s.status === "PENDING").length,
+    rejected: stores.filter((s) => s.status === "REJECTED").length,
+  };
+
+  const columns: Column<AdminStoreRecord>[] = [
     {
       key: "name",
       label: "Store / Partner Brand",
@@ -89,57 +134,61 @@ export default function StoresPage() {
       render: (row) => (
         <div className="flex items-center gap-3">
           <Avatar
-            src={row.logoUrl}
+            src={row.logo || undefined}
             name={row.name}
             alt={row.name}
             size="md"
             ring="solid"
-            badge={row.isVerified ? "online" : undefined}
+            badge={row.status === "APPROVED" ? "online" : undefined}
           />
           <div>
             <div className="flex items-center gap-1.5">
               <p className="font-bold text-ink leading-tight">{row.name}</p>
-              {row.isVerified && (
-                <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
+              {row.verificationStatus === "VERIFIED" && (
+                <BadgeCheck
+                  className="size-4 text-sky-500 shrink-0"
+                  aria-label="Verified Seller"
+                />
               )}
             </div>
-            <p className="text-xs text-ink-muted">{row.category}</p>
+            <p className="text-xs text-ink-muted">/{row.slug}</p>
           </div>
         </div>
       ),
     },
     {
-      key: "listingsCount",
-      label: "Active Listings",
+      key: "owner",
+      label: "Owner",
+      render: (row) => (
+        <div>
+          <p className="text-xs font-semibold text-ink">
+            {row.owner?.name || "Unknown Owner"}
+          </p>
+          <p className="text-xs text-ink-muted">{row.owner?.email || "—"}</p>
+        </div>
+      ),
+    },
+    {
+      key: "phone",
+      label: "Contact",
+      render: (row) => (
+        <div>
+          <p className="text-xs font-medium text-ink">{row.phone}</p>
+          <p className="text-xs text-ink-muted max-w-[200px] truncate">
+            {row.address}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "ordersCount",
+      label: "Orders",
       sortable: true,
       align: "center",
       render: (row) => (
         <span className="font-semibold text-xs px-2.5 py-1 rounded-md bg-surface-muted text-ink">
-          {row.listingsCount} items
+          {row.ordersCount ?? 0}
         </span>
-      ),
-    },
-    {
-      key: "totalOrders",
-      label: "Fulfilled Orders",
-      sortable: true,
-      align: "center",
-      render: (row) => (
-        <span className="text-xs font-bold text-ink">
-          {row.totalOrders.toLocaleString()}
-        </span>
-      ),
-    },
-    {
-      key: "rating",
-      label: "Customer Rating",
-      sortable: true,
-      align: "center",
-      render: (row) => (
-        <div className="flex items-center justify-center gap-1 text-xs font-bold text-amber-600">
-          <Star className="size-3.5 fill-amber-500 text-amber-500" />
-          <span>{row.rating.toFixed(1)}</span>
-        </div>
       ),
     },
     {
@@ -147,74 +196,98 @@ export default function StoresPage() {
       label: "Store Status",
       sortable: true,
       align: "center",
+      render: (row) => {
+        const cfg = statusConfig[row.status] ?? statusConfig.PENDING;
+        return (
+          <div className="inline-flex flex-col items-center gap-1">
+            <span
+              className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.className}`}
+            >
+              {cfg.label}
+            </span>
+            {row.pendingChanges && (
+              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                Pending Edit
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "verificationStatus",
+      label: "Badge",
+      sortable: true,
+      align: "center",
+      render: (row) => {
+        const key = row.verificationStatus ?? "UNVERIFIED";
+        const cfg = verificationConfig[key];
+        return (
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.className}`}
+          >
+            {key === "VERIFIED" && <BadgeCheck className="size-3.5" />}
+            {cfg.label}
+          </span>
+        );
+      },
+    },
+    {
+      key: "actions",
+      label: "Details",
+      align: "center",
       render: (row) => (
-        <span
-          className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${
-            row.status === "Active"
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-              : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
-          }`}
+        <Link
+          href={`/admin/marketplace/stores/${row.id}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-coral bg-coral/10 hover:bg-coral/20 transition-colors"
         >
-          {row.status}
-        </span>
+          <Eye className="size-3.5" />
+          View
+        </Link>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-quicksand text-ink">Marketplace Stores</h2>
-          <p className="text-sm text-ink-muted mt-1">
-            Manage verified pet breeders, boutique supply shops, veterinary pharmacies, and brands.
-          </p>
-        </div>
-        <PrimaryButton
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="size-4" />}
-        >
-          Add Partner Store
-        </PrimaryButton>
-      </div>
-
-      <AnimatedContainer delay={0.1}>
+    <div className="w-full space-y-6">
+      <AnimatedContainer delay={0.05}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatsCard
-            title="Total Active Stores"
-            value="142 Stores"
-            trendText="+12 this month"
-            trendType="positive"
+            title="Total User Stores"
+            value={`${stats.total} Stores`}
+            trendText="All registered merchant stores"
+            trendType="neutral"
             icon={<Store className="size-5 text-coral" />}
           />
           <StatsCard
-            title="Verified Breeder Accounts"
-            value="64 Kennels"
-            trendText="DNA & health test verified"
+            title="Approved Stores"
+            value={`${stats.approved} Active`}
+            trendText="Verified & live on PetNest"
             trendType="positive"
             icon={<ShieldCheck className="size-5 text-coral" />}
           />
           <StatsCard
-            title="Pending Verification"
-            value="6 Applications"
-            trendText="Awaiting business documentation"
+            title="Pending Approval"
+            value={`${stats.pending} Applications`}
+            trendText="Awaiting admin review"
             trendType="neutral"
             icon={<AlertCircle className="size-5 text-coral" />}
           />
         </div>
       </AnimatedContainer>
 
-      <AnimatedContainer delay={0.2}>
+      <AnimatedContainer delay={0.1}>
         <DynamicTable
-          data={data}
+          data={stores}
           columns={columns}
+          loading={isLoading}
           searchable
-          searchPlaceholder="Search stores, brands, or categories..."
+          searchPlaceholder="Search stores, owners, or phone..."
           pagination
           pageSize={10}
-          title="Partner Merchant Directory"
+          title="User Stores Directory"
           hoverable
+          emptyMessage="No user stores found yet."
         />
       </AnimatedContainer>
     </div>

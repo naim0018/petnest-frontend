@@ -82,7 +82,7 @@ const marketplaceApi = baseApi.injectEndpoints({
           };
         };
       },
-      { domain?: string; search?: string; page?: number; limit?: number } | void
+      { domain?: string; search?: string; status?: string; page?: number; limit?: number } | void
     >({
       query: (params) => ({
         url: '/marketplace/admin/listings',
@@ -419,6 +419,18 @@ const marketplaceApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: 'Marketplace', id: 'MY_STORE' }],
     }),
 
+    resubmitStore: builder.mutation<{ success: boolean; data: any }, any>({
+      query: (body) => ({
+        url: '/marketplace/stores/me/resubmit',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Marketplace', id: 'MY_STORE' },
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+      ],
+    }),
+
     getMyStoreOrders: builder.query<{ success: boolean; data: any[] }, void>({
       query: () => '/marketplace/stores/me/orders',
       providesTags: [{ type: 'Marketplace', id: 'MY_STORE_ORDERS' }],
@@ -431,6 +443,110 @@ const marketplaceApi = baseApi.injectEndpoints({
         body: { status },
       }),
       invalidatesTags: [{ type: 'Marketplace', id: 'MY_STORE_ORDERS' }],
+    }),
+
+    // ==================== ADMIN STORES ====================
+
+    getAdminStores: builder.query<{ success?: boolean; data?: { items: any[]; stats: { total: number; approved: number; pending: number; rejected: number } }; items?: any[]; stats?: { total: number; approved: number; pending: number; rejected: number } }, void>({
+      query: () => '/marketplace/stores',
+      providesTags: [{ type: 'Marketplace', id: 'ADMIN_STORES' }],
+    }),
+
+    getAdminStoreById: builder.query<{ success?: boolean; data?: any } & Record<string, any>, string>({
+      query: (id) => `/marketplace/stores/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'Marketplace', id: `ADMIN_STORE_${id}` }],
+    }),
+
+    updateAdminStoreStatus: builder.mutation<
+      { success?: boolean; data?: any },
+      { id: string; status: 'APPROVED' | 'REJECTED' | 'PENDING'; rejectionReason?: string }
+    >({
+      query: ({ id, status, rejectionReason }) => ({
+        url: `/marketplace/stores/${id}/status`,
+        method: 'PATCH',
+        body: { status, rejectionReason },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+        { type: 'Marketplace', id: `ADMIN_STORE_${id}` },
+      ],
+    }),
+
+    adminCreateStore: builder.mutation<
+      { success?: boolean; data?: any },
+      { name: string; description: string; phone: string; address: string; logo?: string; userId?: string }
+    >({
+      query: (body) => ({
+        url: '/marketplace/stores/admin',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'Marketplace', id: 'ADMIN_STORES' }],
+    }),
+
+    submitStoreVerification: builder.mutation<
+      { success?: boolean; data?: any },
+      {
+        nidNumber: string;
+        nidFrontUrl: string;
+        nidBackUrl: string;
+        tinNumber: string;
+        tinCertificateUrl: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/marketplace/stores/me/verification',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Marketplace', id: 'MY_STORE' },
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+      ],
+    }),
+
+    updateAdminStoreVerification: builder.mutation<
+      { success?: boolean; data?: any },
+      { id: string; verificationStatus: 'VERIFIED' | 'REJECTED'; rejectionReason?: string }
+    >({
+      query: ({ id, verificationStatus, rejectionReason }) => ({
+        url: `/marketplace/stores/${id}/verification`,
+        method: 'PATCH',
+        body: { verificationStatus, rejectionReason },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+        { type: 'Marketplace', id: `ADMIN_STORE_${id}` },
+        { type: 'Marketplace', id: 'MY_STORE' },
+      ],
+    }),
+
+    submitStoreChanges: builder.mutation<{ success?: boolean; data?: any }, any>({
+      query: (body) => ({
+        url: '/marketplace/stores/me/changes',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Marketplace', id: 'MY_STORE' },
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+      ],
+    }),
+
+    reviewAdminStoreChanges: builder.mutation<
+      { success?: boolean; data?: any },
+      { id: string; decision: 'APPROVE' | 'REJECT'; rejectionReason?: string }
+    >({
+      query: ({ id, decision, rejectionReason }) => ({
+        url: `/marketplace/stores/${id}/changes`,
+        method: 'PATCH',
+        body: { decision, rejectionReason },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Marketplace', id: 'ADMIN_STORES' },
+        { type: 'Marketplace', id: `ADMIN_STORE_${id}` },
+        { type: 'Marketplace', id: 'MY_STORE' },
+      ],
     }),
   }),
 });
@@ -481,8 +597,19 @@ export const {
   // User Stores & Orders
   useGetMyStoreQuery,
   useCreateStoreMutation,
+  useResubmitStoreMutation,
   useGetMyStoreOrdersQuery,
   useUpdateStoreOrderStatusMutation,
+
+  // Admin Stores
+  useGetAdminStoresQuery,
+  useGetAdminStoreByIdQuery,
+  useUpdateAdminStoreStatusMutation,
+  useAdminCreateStoreMutation,
+  useSubmitStoreVerificationMutation,
+  useUpdateAdminStoreVerificationMutation,
+  useSubmitStoreChangesMutation,
+  useReviewAdminStoreChangesMutation,
 } = marketplaceApi;
 
 export default marketplaceApi;

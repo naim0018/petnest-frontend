@@ -118,11 +118,37 @@ const userApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Me", { type: "Users", id: "LIST" }],
     }),
+    getMyActivity: builder.query<
+      {
+        success: boolean;
+        data: {
+          stats: {
+            bookmarksCount: number;
+            likesCount: number;
+            commentsCount: number;
+            totalInteractions: number;
+          };
+          items: Array<{
+            id: string;
+            type: "BOOKMARK" | "LIKE" | "COMMENT";
+            action: string;
+            target: string;
+            href: string;
+            createdAt: string;
+          }>;
+        };
+      },
+      void
+    >({
+      query: () => "/users/me/activity",
+      providesTags: ["Me"],
+    }),
   }),
 });
 
 export const {
   useGetMeQuery,
+  useGetMyActivityQuery,
   useUpdateMeMutation,
   useChangePasswordMutation,
   useGetUsersQuery,

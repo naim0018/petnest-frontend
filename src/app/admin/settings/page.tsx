@@ -474,7 +474,7 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSaveGoogleOAuth} className="space-y-4">
+          <form onSubmit={handleSaveGoogleOAuth} autoComplete="off" className="space-y-4">
             {/* 1. Client ID */}
             <div>
               <label
@@ -486,10 +486,13 @@ export default function AdminSettingsPage() {
               <div className="relative">
                 <input
                   id="googleClientId"
+                  name="googleClientId"
                   type="text"
                   value={googleClientId}
                   onChange={(e) => setGoogleClientId(e.target.value)}
                   placeholder="e.g. 1234567890-abcdef.apps.googleusercontent.com"
+                  autoComplete="off"
+                  spellCheck={false}
                   className="w-full h-11 px-3.5 text-sm rounded-lg border border-border-peach bg-surface-soft dark:bg-surface-muted text-ink focus:outline-none focus:ring-2 focus:ring-coral/20 focus:border-coral transition-all font-mono"
                 />
               </div>
@@ -514,6 +517,7 @@ export default function AdminSettingsPage() {
               <div className="relative">
                 <input
                   id="googleClientSecret"
+                  name="googleClientSecret"
                   type={showGoogleSecretInput ? "text" : "password"}
                   value={googleClientSecret}
                   onChange={(e) => setGoogleClientSecret(e.target.value)}
@@ -522,6 +526,8 @@ export default function AdminSettingsPage() {
                       ? "Enter new secret to update, or leave blank to keep current"
                       : "e.g. GOCSPX-xxxxxxxxxxxxxxxxxxxx"
                   }
+                  autoComplete="new-password"
+                  spellCheck={false}
                   className="w-full h-11 px-3.5 pr-10 text-sm rounded-lg border border-border-peach bg-surface-soft dark:bg-surface-muted text-ink focus:outline-none focus:ring-2 focus:ring-coral/20 focus:border-coral transition-all font-mono"
                 />
                 <button

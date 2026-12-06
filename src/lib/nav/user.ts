@@ -5,8 +5,6 @@ import {
   Settings,
   Headphones,
   Store,
-  PlusCircle,
-  ShoppingBag,
 } from "lucide-react";
 import { NavGroup } from "./types";
 
@@ -14,7 +12,7 @@ export const userNavItems: NavGroup[] = [
   {
     group: "Dashboard",
     items: [
-      { name: "Dashboard", path: "/user/dashboard", icon: LayoutDashboard },
+      { name: "Overview", path: "/user/dashboard", icon: LayoutDashboard },
       { name: "Bookmarked Guides", path: "/user/bookmarks", icon: Bookmark },
       { name: "My Activity", path: "/user/activity", icon: History },
       { name: "Settings", path: "/user/settings", icon: Settings },
@@ -23,13 +21,20 @@ export const userNavItems: NavGroup[] = [
   {
     group: "Store",
     items: [
-      { name: "Store", path: "/user/store", icon: Store },
-      { name: "Create Listing", path: "/user/store/create-listing", icon: PlusCircle },
-      { name: "Orders", path: "/user/store/orders", icon: ShoppingBag },
+      {
+        name: "Store",
+        path: "/user/store",
+        icon: Store,
+        children: [
+          { name: "Overview", path: "/user/store" },
+          { name: "Create Listing", path: "/user/store/create-listing" },
+          { name: "Orders", path: "/user/store/orders" },
+        ],
+      },
     ],
   },
   {
-    group: "Explore PetNest",
+    group: "Support",
     items: [
       { name: "Help & Support", path: "/user/help/support", icon: Headphones },
     ],

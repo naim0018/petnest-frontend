@@ -1,4 +1,4 @@
-export type ListingStatus = 'DRAFT' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED';
+export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SOLD_OUT' | 'ARCHIVED';
 
 export type PetGender = 'MALE' | 'FEMALE' | 'PROVEN_PAIR' | 'UNSEXED';
 export type HealthVerificationStatus =
@@ -87,6 +87,8 @@ export interface LivePetListing {
   galleryImages: string[];
   videoUrl?: string | null;
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured: boolean;
   storeName: string;
@@ -123,6 +125,8 @@ export interface CreateLivePetPayload {
   galleryImages?: string[];
   videoUrl?: string;
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured?: boolean;
   status?: ListingStatus;
@@ -156,6 +160,8 @@ export interface PetFoodListing {
   coverImage: string;
   galleryImages: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured: boolean;
   storeName: string;
@@ -185,6 +191,8 @@ export interface CreatePetFoodPayload {
   coverImage?: string;
   galleryImages?: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured?: boolean;
   status?: ListingStatus;
@@ -216,6 +224,8 @@ export interface PetAccessoryListing {
   coverImage: string;
   galleryImages: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured: boolean;
   storeName: string;
@@ -224,6 +234,7 @@ export interface PetAccessoryListing {
 }
 
 export interface CreateAccessoryPayload {
+  targetSpeciesId?: string;
   title: string;
   price: number;
   salePrice?: number;
@@ -232,7 +243,6 @@ export interface CreateAccessoryPayload {
   sku?: string;
   category: AccessoryCategory;
   brand?: string;
-  targetSpeciesId?: string;
   dimensions?: string;
   barSpacing?: string;
   material?: string;
@@ -242,6 +252,8 @@ export interface CreateAccessoryPayload {
   coverImage?: string;
   galleryImages?: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured?: boolean;
   status?: ListingStatus;
@@ -274,6 +286,8 @@ export interface PetBookListing {
   coverImage: string;
   galleryImages: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured: boolean;
   storeName: string;
@@ -301,6 +315,8 @@ export interface CreateBookPayload {
   coverImage?: string;
   galleryImages?: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured?: boolean;
   status?: ListingStatus;
@@ -333,6 +349,8 @@ export interface PetMedicineListing {
   coverImage: string;
   galleryImages: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured: boolean;
   storeName: string;
@@ -360,6 +378,8 @@ export interface CreateMedicinePayload {
   coverImage?: string;
   galleryImages?: string[];
   videoUrls?: string[];
+  tags?: string[];
+  targetBreedId?: string;
   description: string;
   isFeatured?: boolean;
   status?: ListingStatus;
@@ -401,8 +421,19 @@ export interface UpdateStatusPayload {
   status: ListingStatus;
 }
 
-export type StoreStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type StoreStatus = 'PENDING' | 'RESUBMITTED' | 'APPROVED' | 'REJECTED';
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+
+export type StoreVerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+
+export interface StorePendingChanges {
+  name: string;
+  description: string;
+  phone: string;
+  address: string;
+  logo?: string | null;
+  submittedAt?: string;
+}
 
 export interface UserStore {
   id: string;
@@ -415,6 +446,16 @@ export interface UserStore {
   logo?: string | null;
   status: StoreStatus;
   rejectionReason?: string | null;
+  pendingChanges?: StorePendingChanges | null;
+  pendingChangesRejectionReason?: string | null;
+  verificationStatus?: StoreVerificationStatus;
+  nidNumber?: string | null;
+  nidFrontUrl?: string | null;
+  nidBackUrl?: string | null;
+  tinNumber?: string | null;
+  tinCertificateUrl?: string | null;
+  verificationRejectionReason?: string | null;
+  verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

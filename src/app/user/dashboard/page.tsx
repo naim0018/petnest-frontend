@@ -5,27 +5,47 @@ import { toast } from "sonner";
 import { useAppSelector } from "@/hooks/useRedux";
 import { useGetMeQuery } from "@/store/Api/User/user.api";
 import {
+  useFindAllPublicGuidesQuery,
+  useToggleBookmarkMutation,
+} from "@/store/Api/Guides/guides.api";
+import {
   DashboardHeroBanner,
   QuickStatsCards,
   ActivityOverviewCard,
   RecentGuidesSection,
 } from "./_components";
+import type { RecentGuideItem } from "./_components/RecentGuidesSection";
 
 export default function UserDashboardPage() {
   const user = useAppSelector((state) => state.auth.user);
   const { data: meResponse } = useGetMeQuery(undefined, { skip: !user });
-
-  const [bookmarkedMap, setBookmarkedMap] = useState<Record<string, boolean>>({
-    "guide-1": false,
-    "guide-2": false,
-    "guide-3": false,
+  const { data: publicGuidesResponse } = useFindAllPublicGuidesQuery({
+    page: 1,
+    limit: 3,
   });
+  const [toggleBookmark] = useToggleBookmarkMutation();
+
+  const [bookmarkedMap, setBookmarkedMap] = useState<Record<string, boolean>>({});
 
   const me = meResponse?.data;
   const displayName =
     me?.name || user?.name || user?.email?.split("@")[0] || "Naim";
 
-  const handleToggleBookmark = (id: string, title: string) => {
+  const recentGuides: RecentGuideItem[] | undefined =
+    publicGuidesResponse?.data?.items?.slice(0, 3).map((g) => ({
+      id: g.id,
+      title: g.title,
+      category: `${g.category?.name || "Care Guide"} • ${g.species?.name || "General"}`,
+      date: new Date(g.publishedAt || Date.now()).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+      slug: g.slug,
+      image: g.coverImage || "/CareGuide/categories/dog.png",
+    }));
+
+  const handleToggleBookmark = async (id: string, title: string) => {
     setBookmarkedMap((prev) => {
       const next = !prev[id];
       toast.success(
@@ -35,6 +55,11 @@ export default function UserDashboardPage() {
       );
       return { ...prev, [id]: next };
     });
+    try {
+      await toggleBookmark(id).unwrap();
+    } catch {
+      // Ignore if unauthenticated or fallback item
+    }
   };
 
   return (
@@ -50,6 +75,7 @@ export default function UserDashboardPage() {
 
       {/* ROW 3: Recent Guides */}
       <RecentGuidesSection
+        guides={recentGuides}
         bookmarkedMap={bookmarkedMap}
         onToggleBookmark={handleToggleBookmark}
       />

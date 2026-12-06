@@ -12,133 +12,139 @@ import {
 } from "lucide-react";
 import AnimatedContainer from "@/components/common/AnimatedContainer";
 import StatsCard from "@/components/common/StatsCard";
+import { useGetMyActivityQuery } from "@/store/Api/User/user.api";
 
-const ACTIVITY_ITEMS = [
-  {
-    id: "act-1",
-    action: "Bookmarked guide",
-    target: "Budgerigar Care 101",
-    href: "/guides/budgerigar-care-101",
-    time: "2 hours ago",
+function formatRelativeTime(dateStr: string): string {
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return new Date(dateStr).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+const TYPE_META = {
+  BOOKMARK: {
     icon: Bookmark,
     badgeClass: "bg-[#FEE6E6] text-[#E11D48] dark:bg-rose-950/40 dark:text-rose-300",
   },
-  {
-    id: "act-2",
-    action: "Liked guide",
-    target: "Cat Nutrition Guide",
-    href: "/guides/cat-nutrition-guide",
-    time: "Yesterday",
+  LIKE: {
     icon: Heart,
     badgeClass: "bg-[#FFEAE7] text-[#F43F5E] dark:bg-rose-950/40 dark:text-rose-300",
   },
-  {
-    id: "act-3",
-    action: "Commented on community post",
-    target: "Best winter bedding for hamsters",
-    href: "/community",
-    time: "3 days ago",
+  COMMENT: {
     icon: MessageSquare,
     badgeClass: "bg-[#E3EFFD] text-[#0284C7] dark:bg-sky-950/40 dark:text-sky-300",
   },
-  {
-    id: "act-4",
-    action: "Completed reading",
-    target: "Dog Health Tips",
-    href: "/guides/dog-health-tips",
-    time: "5 days ago",
-    icon: BookOpen,
-    badgeClass: "bg-[#E2F1EA] text-[#10B981] dark:bg-emerald-950/40 dark:text-emerald-300",
-  },
-];
+};
 
 export default function UserActivityPage() {
+  const { data: activityRes, isLoading } = useGetMyActivityQuery();
+  const stats = activityRes?.data?.stats;
+  const items = activityRes?.data?.items || [];
+
   return (
     <div className="w-full space-y-6 font-quicksand">
       {/* Activity Stats */}
       <AnimatedContainer delay={0.05}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
-            title="Guides Read"
-            value={14}
-            icon={<BookOpen className="size-4.5" />}
-            trendText="+3 this week"
-            trendType="positive"
+            title="Total Interactions"
+            value={isLoading ? "..." : String(stats?.totalInteractions ?? 0)}
+            icon={<BookOpen className="size-4" />}
           />
           <StatsCard
             title="Bookmarks"
-            value={12}
-            icon={<Bookmark className="size-4.5" />}
-            trendText="Saved for quick access"
-            trendType="neutral"
+            value={isLoading ? "..." : String(stats?.bookmarksCount ?? 0)}
+            icon={<Bookmark className="size-4" />}
           />
           <StatsCard
             title="Likes Given"
-            value={28}
-            icon={<Heart className="size-4.5" />}
-            trendText="+6 this week"
-            trendType="positive"
+            value={isLoading ? "..." : String(stats?.likesCount ?? 0)}
+            icon={<Heart className="size-4" />}
           />
           <StatsCard
             title="Comments"
-            value={5}
-            icon={<MessageSquare className="size-4.5" />}
-            trendText="Active contributor"
-            trendType="neutral"
+            value={isLoading ? "..." : String(stats?.commentsCount ?? 0)}
+            icon={<MessageSquare className="size-4" />}
           />
         </div>
       </AnimatedContainer>
 
-      {/* Recent Activity Timeline */}
+      {/* Activity Timeline */}
       <AnimatedContainer
         delay={0.1}
-        className="bg-card border border-border-peach/60 rounded-xl p-5 sm:p-6 shadow-xs space-y-4"
+        className="rounded-lg border border-border-peach bg-card p-5 shadow-xs space-y-4"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-ink tracking-tight">
-            Recent Activity
-          </h2>
+        <div className="flex items-center justify-between border-b border-border-peach pb-3">
+          <h2 className="text-base font-bold text-ink">Recent Activity</h2>
           <span className="text-xs font-semibold text-ink-muted">
-            Last 30 days
+            Latest interactions
           </span>
         </div>
 
-        <div className="space-y-3">
-          {ACTIVITY_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-border-peach/40 bg-[#FAF9F8] dark:bg-surface-muted/30 hover:border-coral/40 hover:bg-surface-muted/60 transition-all group"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div
-                    className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}
-                  >
-                    <Icon className="size-4.5" />
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-16 rounded-md bg-surface-muted/50 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="py-10 text-center space-y-2">
+            <Clock className="size-8 text-ink-muted/50 mx-auto" />
+            <p className="text-sm font-bold text-ink">No recent activity yet</p>
+            <p className="text-xs text-ink-muted">
+              Bookmark, like, or comment on pet care guides to see your activity here.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {items.map((item) => {
+              const meta = TYPE_META[item.type] || TYPE_META.BOOKMARK;
+              const Icon = meta.icon;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="flex items-center justify-between gap-4 p-3.5 rounded-md border border-border-peach/70 bg-surface-muted/30 hover:bg-surface-muted/70 transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={`size-9 rounded-md flex items-center justify-center shrink-0 ${meta.badgeClass}`}
+                    >
+                      <Icon className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-ink group-hover:text-coral transition-colors truncate">
+                        {item.target}
+                      </p>
+                      <p className="text-[11px] font-medium text-ink-muted truncate mt-0.5">
+                        {item.action}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink truncate group-hover:text-coral transition-colors">
-                      {item.target}
-                    </p>
-                    <p className="text-xs font-medium text-ink-muted truncate">
-                      {item.action}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                    <Clock className="size-3.5" />
-                    {item.time}
-                  </span>
-                  <ArrowRight className="size-4 text-ink-muted group-hover:text-coral group-hover:translate-x-0.5 transition-all" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                  <div className="flex items-center gap-2 shrink-0 text-[11px] font-medium text-ink-muted">
+                    <Clock className="size-3" />
+                    <span>{formatRelativeTime(item.createdAt)}</span>
+                    <ArrowRight className="size-3.5 text-ink-muted group-hover:text-coral transition-colors" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </AnimatedContainer>
     </div>
   );

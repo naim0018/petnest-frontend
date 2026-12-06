@@ -71,12 +71,29 @@ const AUTH_SKIP_REFRESH_URLS = new Set([
 
 let refreshPromise: Promise<boolean> | null = null;
 
+const safeRawBaseQuery: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  try {
+    return await rawBaseQuery(args, api, extraOptions);
+  } catch (err) {
+    return {
+      error: {
+        status: "FETCH_ERROR",
+        error: err instanceof Error ? err.message : String(err),
+      },
+    };
+  }
+};
+
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
-  let result = await rawBaseQuery(args, api, extraOptions);
+  let result = await safeRawBaseQuery(args, api, extraOptions);
   const reqUrl = typeof args === "string" ? args : args.url;
 
   if (
@@ -87,7 +104,7 @@ const baseQueryWithReauth: BaseQueryFn<
     // Deduplicate concurrent 401 refreshes
     if (!refreshPromise) {
       refreshPromise = (async () => {
-        const refreshRes = await rawBaseQuery(
+        const refreshRes = await safeRawBaseQuery(
           { url: "/auth/refresh-token", method: "POST" },
           api,
           extraOptions
@@ -100,7 +117,7 @@ const baseQueryWithReauth: BaseQueryFn<
 
     const refreshed = await refreshPromise;
     if (refreshed) {
-      result = await rawBaseQuery(args, api, extraOptions);
+      result = await safeRawBaseQuery(args, api, extraOptions);
     } else {
       api.dispatch(logOut());
     }
