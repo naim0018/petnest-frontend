@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { toast } from "sonner";
 import CommonWrapper from "@/components/common/CommonWrapper";
+import LiveVisitorBadge from "@/components/common/LiveVisitorBadge";
 import PrimaryButton from "@/components/common/PrimaryButton";
 import { NAV_FEATURE_FLAGS } from "@/lib/nav";
 
@@ -149,9 +150,12 @@ export default function PublicFooter() {
           <p className="text-xs text-white/70">
             &copy; {new Date().getFullYear()} PetNest. All rights reserved.
           </p>
-          <p className="text-xs text-white/60">
-            Vet-reviewed pet care and nutrition guidelines.
-          </p>
+          <div className="flex items-center gap-3">
+            <LiveVisitorBadge />
+            <p className="text-xs text-white/60">
+              Vet-reviewed pet care and nutrition guidelines.
+            </p>
+          </div>
         </div>
       </CommonWrapper>
     </footer>

@@ -50,7 +50,7 @@ import {
   useFindAllSpeciesQuery,
   useFindBreedsBySpeciesQuery,
 } from "@/store/Api/Pets/pets.api";
-import { useUploadMediaMutation, useUploadVideoMutation } from "@/store/Api/Media/media.api";
+import { useDeleteMediaMutation, useUploadMediaMutation, useUploadVideoMutation } from "@/store/Api/Media/media.api";
 import {
   AccessoryCategory,
   BookFormat,
@@ -150,6 +150,7 @@ export default function MarketplaceCreateListingForm({
   const [createMedicine, { isLoading: isMedicineLoading }] = useCreateMedicineMutation();
   const [uploadMedia] = useUploadMediaMutation();
   const [uploadVideo] = useUploadVideoMutation();
+  const [deleteMedia] = useDeleteMediaMutation();
 
   // Pet Catalog queries (5 per page with Prev/Next pagination)
   const [speciesPage, setSpeciesPage] = useState(1);
@@ -457,6 +458,23 @@ export default function MarketplaceCreateListingForm({
       toast.error("Please enter a valid price");
       return;
     }
+    if (activeTab === "LIVE_PET") {
+      if (!petSpeciesId) {
+        toast.error("Please select a pet species from the Pet Catalog");
+        return;
+      }
+      if (!petAge.trim()) {
+        toast.error("Please enter age or weaning status for the animal");
+        return;
+      }
+    } else if (activeTab === "PET_FOOD") {
+      if (!foodBrand.trim()) {
+        toast.error("Please enter the food brand name");
+        return;
+      }
+    }
+
+    const uploadedIds: string[] = [];
 
     try {
       // 1. Upload thumbnail
@@ -466,6 +484,7 @@ export default function MarketplaceCreateListingForm({
         formData.append("file", thumbnailFile);
         formData.append("folder", "marketplace");
         const res = await uploadMedia(formData).unwrap();
+        if (res?.data?.id) uploadedIds.push(res.data.id);
         if (res?.data?.url) thumbnailUrl = res.data.url;
       }
 
@@ -476,6 +495,7 @@ export default function MarketplaceCreateListingForm({
         formData.append("file", bannerFile);
         formData.append("folder", "marketplace");
         const res = await uploadMedia(formData).unwrap();
+        if (res?.data?.id) uploadedIds.push(res.data.id);
         if (res?.data?.url) bannerUrl = res.data.url;
       }
 
@@ -494,6 +514,7 @@ export default function MarketplaceCreateListingForm({
           formData.append("file", file);
           formData.append("folder", "marketplace");
           const res = await uploadMedia(formData).unwrap();
+          if (res?.data?.id) uploadedIds.push(res.data.id);
           if (res?.data?.url) galleryUrls.push(res.data.url);
         } catch {
           galleryUrls.push(URL.createObjectURL(file));
@@ -544,15 +565,6 @@ export default function MarketplaceCreateListingForm({
           storeName: "PetNest Official Direct",
         }).unwrap();
       } else if (activeTab === "PET_FOOD") {
-        if (!foodBrand.trim()) {
-          toast.error("Please enter the food brand name");
-          return;
-        }
-        if (!foodTargetSpeciesId) {
-          toast.error("Please select target species for this food");
-          return;
-        }
-
         await createPetFood({
           title,
           price: parsedPrice,
@@ -682,6 +694,11 @@ export default function MarketplaceCreateListingForm({
       );
       router.push(mode === "store" ? "/user/store" : "/admin/marketplace/listings");
     } catch (err: any) {
+      if (uploadedIds.length > 0) {
+        await Promise.allSettled(
+          uploadedIds.map((id) => deleteMedia(id).unwrap())
+        );
+      }
       toast.error(err?.data?.message || "Failed to save marketplace listing");
     }
   };
@@ -1135,9 +1152,23 @@ export default function MarketplaceCreateListingForm({
                           setTagInput("");
                         }
                       }}
-                      placeholder="Type tag & press Enter..."
+                      placeholder="Type tag & press Enter or click Add..."
                       className="flex-1 min-w-[140px] bg-transparent text-xs text-ink focus:outline-none py-1"
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = tagInput.trim().replace(/^#/, "");
+                        if (val && !tags.includes(val)) {
+                          setTags((prev) => [...prev, val]);
+                        }
+                        setTagInput("");
+                      }}
+                      disabled={!tagInput.trim()}
+                      className="px-2.5 py-1 rounded-md bg-coral text-white text-xs font-bold hover:bg-coral-dark disabled:opacity-40 cursor-pointer transition-colors"
+                    >
+                      Add
+                    </button>
                   </div>
                 </div>
 
@@ -1373,13 +1404,15 @@ export default function MarketplaceCreateListingForm({
                         required
                       />
                       <FormSelect
-                        label="Target Species"
+                        label="Target Species (Optional)"
                         placeholder="Select target species..."
                         options={speciesOptions}
                         value={foodTargetSpeciesId}
-                        onChange={(val) => setFoodTargetSpeciesId(val)}
+                        onChange={(val) => {
+                          setFoodTargetSpeciesId(val);
+                          setFoodTargetBreedId("");
+                        }}
                         searchable
-                        required
                       />
                       <FormSelect
                         label="Target Breed (Optional)"

@@ -35,6 +35,7 @@ export interface VisitorAnalyticsData {
   stats: {
     totalVisitors: number;
     activeVisitors24h: number;
+    liveVisitors?: number;
     totalPageViews: number;
     avgVisitsPerUser: number;
     registeredLinkedCount: number;
